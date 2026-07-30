@@ -65,8 +65,13 @@ data is gone for good.
 
 - **Export JSON** — a complete, re-importable backup. This is the one that matters.
 - **Export CSV** — flat, for a spreadsheet or analysis.
-- **Import** — either **Merge** (adds what is missing, overwrites nothing) or **Replace**
-  (erases current data).
+- **Paste a plan from an AI** — paste the JSON an assistant returned, with no file in
+  between. ```` ```json ```` fences and surrounding prose are ignored.
+- **Import a JSON file** — a backup or a plan: the same button reads both.
+
+Either way, a choice follows: **Merge** (adds what is missing, overwrites nothing) or
+**Replace** (erases current data). For a plan from an AI, take **Merge** — Replace would
+wipe the history.
 
 The app shows the date of the last export and asks for one after two weeks.
 

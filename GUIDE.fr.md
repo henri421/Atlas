@@ -68,8 +68,14 @@ Onglet **Historique** → **Sauvegarde et transfert** :
 
 - **Exporter JSON** — sauvegarde complète et réimportable. C'est celle qui compte.
 - **Exporter CSV** — à plat, pour un tableur ou une analyse.
-- **Importer** — au choix **Fusionner** (ajoute ce qui manque, n'écrase rien) ou
-  **Remplacer** (efface les données actuelles).
+- **Coller un plan d'IA** — colle directement le JSON renvoyé par un assistant, sans
+  passer par un fichier. Les balises ```` ```json ```` et le texte autour sont ignorés.
+- **Importer un fichier JSON** — une sauvegarde comme un plan : le même bouton lit les
+  deux.
+
+Dans les deux cas, le choix suit : **Fusionner** (ajoute ce qui manque, n'écrase rien) ou
+**Remplacer** (efface les données actuelles). Pour un plan reçu d'une IA, c'est **Fusionner**
+qu'il faut prendre — Remplacer effacerait l'historique.
 
 L'application affiche la date du dernier export et la réclame au-delà de deux semaines.
 

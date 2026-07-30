@@ -637,8 +637,8 @@ const I18N = {
     "hist.volume": "Volume : {v} kg·rep", "hist.nodata": "Aucune donnée",
     "hist.confirm.del": "Supprimer définitivement cette séance ?",
 
-    "data.title": "Sauvegarde & transfert", "data.expjson": "Export JSON", "data.expcsv": "Export CSV",
-    "data.import": "Importer un backup JSON",
+    "data.title": "Sauvegarde, plans et transfert", "data.expjson": "Export JSON", "data.expcsv": "Export CSV",
+    "data.import": "Importer un fichier JSON",
     "data.lastexport": "Dernier export : {d}", "data.neverexport": "Aucun export effectué",
     "data.due": "Ton dernier export date de {n} jours. Le stockage du navigateur peut être vidé sans préavis, notamment sur iPhone : exporte ton backup.",
     "data.duenever": "Aucun backup exporté. Le stockage du navigateur peut être vidé sans préavis, notamment sur iPhone : pense à exporter.",
@@ -656,6 +656,12 @@ const I18N = {
     "data.aibrief.fail": "Copie impossible : sélectionne et copie à la main.",
     "data.aibrief.dl": "Télécharger la consigne (.md)",
     "data.aibrief.dlok": "Consigne enregistrée en .md",
+    "data.paste": "Coller un plan d'IA",
+    "data.paste.title": "Coller un plan",
+    "data.paste.body": "Colle ici le JSON renvoyé par l'IA. Les balises de bloc de code sont ignorées.",
+    "data.paste.ph": "{ \"templates\": [ … ] }",
+    "data.paste.go": "Lire ce plan",
+    "data.paste.empty": "Rien à lire : le champ est vide.",
 
     "tpl.eyebrow": "Modèles de séance", "tpl.title": "Bibliothèque",
     "tpl.new": "+ Nouveau modèle", "tpl.addex": "+ Depuis la bibliothèque",
@@ -756,8 +762,8 @@ const I18N = {
     "hist.volume": "Volume: {v} kg·rep", "hist.nodata": "No data",
     "hist.confirm.del": "Permanently delete this session?",
 
-    "data.title": "Backup & transfer", "data.expjson": "Export JSON", "data.expcsv": "Export CSV",
-    "data.import": "Import a JSON backup",
+    "data.title": "Backup, plans & transfer", "data.expjson": "Export JSON", "data.expcsv": "Export CSV",
+    "data.import": "Import a JSON file",
     "data.lastexport": "Last export: {d}", "data.neverexport": "No export yet",
     "data.due": "Your last export is {n} days old. Browser storage can be wiped without warning, especially on iPhone: export your backup.",
     "data.duenever": "No backup exported yet. Browser storage can be wiped without warning, especially on iPhone: remember to export.",
@@ -775,6 +781,12 @@ const I18N = {
     "data.aibrief.fail": "Copy failed: select and copy manually.",
     "data.aibrief.dl": "Download the brief (.md)",
     "data.aibrief.dlok": "Brief saved as .md",
+    "data.paste": "Paste a plan from an AI",
+    "data.paste.title": "Paste a plan",
+    "data.paste.body": "Paste the JSON returned by the AI here. Code-fence markers are ignored.",
+    "data.paste.ph": "{ \"templates\": [ … ] }",
+    "data.paste.go": "Read this plan",
+    "data.paste.empty": "Nothing to read: the field is empty.",
 
     "tpl.eyebrow": "Session templates", "tpl.title": "Library",
     "tpl.new": "+ New template", "tpl.addex": "+ From the library",
@@ -875,8 +887,8 @@ const I18N = {
     "hist.volume": "Volume: {v} kg·rip", "hist.nodata": "Nessun dato",
     "hist.confirm.del": "Eliminare definitivamente questa sessione?",
 
-    "data.title": "Backup e trasferimento", "data.expjson": "Esporta JSON", "data.expcsv": "Esporta CSV",
-    "data.import": "Importa un backup JSON",
+    "data.title": "Backup, piani e trasferimento", "data.expjson": "Esporta JSON", "data.expcsv": "Esporta CSV",
+    "data.import": "Importa un file JSON",
     "data.lastexport": "Ultima esportazione: {d}", "data.neverexport": "Nessuna esportazione effettuata",
     "data.due": "La tua ultima esportazione risale a {n} giorni fa. L'archiviazione del browser può essere svuotata senza preavviso, soprattutto su iPhone: esporta il backup.",
     "data.duenever": "Nessun backup esportato. L'archiviazione del browser può essere svuotata senza preavviso, soprattutto su iPhone: ricordati di esportare.",
@@ -894,6 +906,12 @@ const I18N = {
     "data.aibrief.fail": "Copia non riuscita: seleziona e copia a mano.",
     "data.aibrief.dl": "Scarica le istruzioni (.md)",
     "data.aibrief.dlok": "Istruzioni salvate in .md",
+    "data.paste": "Incolla un piano di un'IA",
+    "data.paste.title": "Incolla un piano",
+    "data.paste.body": "Incolla qui il JSON restituito dall'IA. I delimitatori di blocco di codice vengono ignorati.",
+    "data.paste.ph": "{ \"templates\": [ … ] }",
+    "data.paste.go": "Leggi questo piano",
+    "data.paste.empty": "Niente da leggere: il campo è vuoto.",
 
     "tpl.eyebrow": "Schede di allenamento", "tpl.title": "Libreria",
     "tpl.new": "+ Nuova scheda", "tpl.addex": "+ Dalla libreria",
@@ -1698,7 +1716,10 @@ function viewHistory() {
       <button class="btn ghost" data-aibrief>${esc(t("data.aibrief"))}</button>
       <button class="btn ghost" data-aibrief-dl>${esc(t("data.aibrief.dl"))}</button>
     </div>
-    <button class="btn ghost" data-imp style="margin-top:10px">${esc(t("data.import"))}</button>
+    <div class="btn-row">
+      <button class="btn ghost" data-paste>${esc(t("data.paste"))}</button>
+      <button class="btn ghost" data-imp>${esc(t("data.import"))}</button>
+    </div>
     <input type="file" id="impfile" accept=".json,application/json" style="display:none">`;
 
   if (!S.history.length) {
@@ -1911,6 +1932,7 @@ function renderSheet() {
   if (ui.sheet.type === "library") host.innerHTML = sheetLibrary();
   else if (ui.sheet.type === "plan") host.innerHTML = sheetPlan();
   else if (ui.sheet.type === "import") host.innerHTML = sheetImport();
+  else if (ui.sheet.type === "paste") host.innerHTML = sheetPaste();
   else host.innerHTML = "";
 }
 
@@ -1984,6 +2006,23 @@ function sheetPlan() {
           <button class="btn" data-plancardio="run">${esc(t("act.run"))}</button>
           <button class="btn" data-plancardio="bike">${esc(t("act.bike"))}</button>
         </div>
+      </div>
+    </div></div>`;
+}
+
+function sheetPaste() {
+  return `<div class="sheet-bg" data-sheetbg>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3>${esc(t("data.paste.title"))}</h3>
+        <button class="sheet-x" data-sheetclose>✕</button>
+      </div>
+      <div class="sheet-body">
+        <p class="muted" style="margin-top:0">${esc(t("data.paste.body"))}</p>
+        <textarea id="pastebox" class="note" rows="8" spellcheck="false"
+          style="font-family:var(--mono);font-size:13px"
+          placeholder="${esc(t("data.paste.ph"))}"></textarea>
+        <button class="btn primary" data-pastego style="margin-top:10px">${esc(t("data.paste.go"))}</button>
       </div>
     </div></div>`;
 }
@@ -2473,6 +2512,7 @@ function bind() {
   app.querySelectorAll("[data-exp-csv]").forEach(b => b.onclick = exportCSV);
   app.querySelectorAll("[data-aibrief]").forEach(b => b.onclick = copyAIBrief);
   app.querySelectorAll("[data-aibrief-dl]").forEach(b => b.onclick = downloadAIBrief);
+  app.querySelectorAll("[data-paste]").forEach(b => b.onclick = () => { ui.sheet = { type: "paste" }; render(); });
   const imp = app.querySelector("[data-imp]"), impf = app.querySelector("#impfile");
   if (imp && impf) { imp.onclick = () => impf.click(); impf.onchange = readImportFile; }
 
@@ -2602,6 +2642,8 @@ function bindSheet() {
     planSession(ui.sheet.date, { kind: "cardio", activity: b.dataset.plancardio, subtype: SUBTYPES[b.dataset.plancardio][0] }));
 
   /* Import */
+  const pg = host.querySelector("[data-pastego]");
+  if (pg) pg.onclick = readPastedPlan;
   host.querySelectorAll("[data-impmode]").forEach(b => b.onclick = () => applyImport(b.dataset.impmode));
 }
 
@@ -2959,6 +3001,32 @@ function legacyCopy(text) {
   try { done = document.execCommand("copy"); } catch (err) { done = false; }
   document.body.removeChild(ta);
   return done;
+}
+
+/* Lecture d'un plan collé depuis une conversation avec une IA. On rejoint ensuite le
+   flux de l'import fichier — même validation, même choix fusion/remplacement. */
+function readPastedPlan() {
+  const box = document.querySelector("#pastebox");
+  const raw = box ? box.value.trim() : "";
+  if (!raw) { toast(t("data.paste.empty")); return; }
+  let data;
+  try { data = JSON.parse(stripFences(raw)); } catch (err) { toast(t("data.invalid")); return; }
+  if (!data || (!Array.isArray(data.history) && !Array.isArray(data.templates))) {
+    toast(t("data.invalid")); return;
+  }
+  ui.pendingImport = data;
+  ui.sheet = { type: "import" };
+  render();
+}
+
+/* Une IA encadre presque toujours son JSON par ```json … ``` : on l'accepte tel quel
+   plutôt que de renvoyer « fichier invalide » pour une raison de mise en forme. */
+function stripFences(s) {
+  const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) return fenced[1].trim();
+  /* À défaut de balises, on isole le premier objet accolade à accolade. */
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  return a !== -1 && b > a ? s.slice(a, b + 1) : s;
 }
 
 function readImportFile(e) {

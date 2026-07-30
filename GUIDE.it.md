@@ -67,8 +67,14 @@ Scheda **Storico** → **Backup e trasferimento**:
 
 - **Esporta JSON** — backup completo e reimportabile. È quello che conta.
 - **Esporta CSV** — in forma piatta, per un foglio di calcolo o un'analisi.
-- **Importa** — a scelta **Unisci** (aggiunge ciò che manca, non sovrascrive nulla) o
-  **Sostituisci** (cancella i dati attuali).
+- **Incolla un piano di un'IA** — incolla direttamente il JSON restituito da un
+  assistente, senza passare da un file. I delimitatori ```` ```json ```` e il testo attorno
+  vengono ignorati.
+- **Importa un file JSON** — un backup o un piano: lo stesso pulsante legge entrambi.
+
+In entrambi i casi segue la scelta: **Unisci** (aggiunge ciò che manca, non sovrascrive
+nulla) o **Sostituisci** (cancella i dati attuali). Per un piano ricevuto da un'IA prendere
+**Unisci** — Sostituisci cancellerebbe lo storico.
 
 L'applicazione mostra la data dell'ultima esportazione e la richiede dopo due settimane.
 
