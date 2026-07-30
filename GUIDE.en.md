@@ -29,9 +29,9 @@ Open <https://henri421.github.io/Atlas/>, then:
 | --- | --- |
 | **Session** | Start a session from a template, from scratch, or repeat the last one. Set-by-set entry. Also records running and MTB outings. |
 | **Agenda** | Monthly calendar: dots for completed sessions, planning on a future date, launching it on the day. |
-| **History** | Log of everything done, newest first, with per-set detail. |
+| **History** | Log of everything done, newest first, with per-set detail. Also holds **Backup & transfer**: JSON and CSV export, import. |
 | **Progress** | Weekly summary, per-exercise records with estimated 1RM, body-weight log. |
-| **Templates** | Template editor, exercise library, settings, backup and transfer. |
+| **Templates** | Template editor, exercise library, settings. |
 
 ### Recording a session
 
@@ -61,7 +61,7 @@ Browser storage can be wiped without warning. **On iOS the system deletes a web 
 after a few weeks without opening it.** No copy exists anywhere else: without an export, the
 data is gone for good.
 
-**Templates** tab → **Backup & transfer**:
+**History** tab → **Backup & transfer**:
 
 - **Export JSON** — a complete, re-importable backup. This is the one that matters.
 - **Export CSV** — flat, for a spreadsheet or analysis.
@@ -76,6 +76,12 @@ The app shows the date of the last export and asks for one after two weeks.
 
 This section addresses an assistant asked either to write a training plan for import into
 Atlas, or to read an export.
+
+> **From the app**, the "Copy the brief for an AI" button (History tab, under Backup &
+> transfer) puts a condensed version of what follows on the clipboard, in the current
+> language and with the full list of exercise identifiers. Just paste it into an
+> assistant. It contains no training data: to let the AI see the history, attach a JSON
+> export as well.
 
 ## A. File formats
 

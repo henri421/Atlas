@@ -651,6 +651,9 @@ const I18N = {
     "data.restored": "Backup restauré ✓",
     "data.merged": "Fusion : +{t} modèles, +{h} séances, +{p} prévus, +{b} pesées",
     "data.mergednone": "Rien à ajouter, tout était déjà là.",
+    "data.aibrief": "Copier la consigne pour une IA",
+    "data.aibrief.ok": "Consigne copiée — colle-la dans une IA",
+    "data.aibrief.fail": "Copie impossible : sélectionne et copie à la main.",
 
     "tpl.eyebrow": "Modèles de séance", "tpl.title": "Bibliothèque",
     "tpl.new": "+ Nouveau modèle", "tpl.addex": "+ Depuis la bibliothèque",
@@ -765,6 +768,9 @@ const I18N = {
     "data.restored": "Backup restored ✓",
     "data.merged": "Merged: +{t} templates, +{h} sessions, +{p} planned, +{b} weigh-ins",
     "data.mergednone": "Nothing to add, it was all there already.",
+    "data.aibrief": "Copy the brief for an AI",
+    "data.aibrief.ok": "Brief copied — paste it into an AI",
+    "data.aibrief.fail": "Copy failed: select and copy manually.",
 
     "tpl.eyebrow": "Session templates", "tpl.title": "Library",
     "tpl.new": "+ New template", "tpl.addex": "+ From the library",
@@ -879,6 +885,9 @@ const I18N = {
     "data.restored": "Backup ripristinato ✓",
     "data.merged": "Unione: +{t} schede, +{h} sessioni, +{p} in programma, +{b} pesate",
     "data.mergednone": "Niente da aggiungere, c'era già tutto.",
+    "data.aibrief": "Copia le istruzioni per un'IA",
+    "data.aibrief.ok": "Istruzioni copiate — incollale in un'IA",
+    "data.aibrief.fail": "Copia non riuscita: seleziona e copia a mano.",
 
     "tpl.eyebrow": "Schede di allenamento", "tpl.title": "Libreria",
     "tpl.new": "+ Nuova scheda", "tpl.addex": "+ Dalla libreria",
@@ -1679,6 +1688,7 @@ function viewHistory() {
       <button class="btn" data-exp-json>${esc(t("data.expjson"))}</button>
       <button class="btn" data-exp-csv>${esc(t("data.expcsv"))}</button>
     </div>
+    <button class="btn ghost" data-aibrief style="margin-top:10px">${esc(t("data.aibrief"))}</button>
     <button class="btn ghost" data-imp style="margin-top:10px">${esc(t("data.import"))}</button>
     <input type="file" id="impfile" accept=".json,application/json" style="display:none">`;
 
@@ -2452,6 +2462,7 @@ function bind() {
   });
   app.querySelectorAll("[data-exp-json]").forEach(b => b.onclick = exportJSON);
   app.querySelectorAll("[data-exp-csv]").forEach(b => b.onclick = exportCSV);
+  app.querySelectorAll("[data-aibrief]").forEach(b => b.onclick = copyAIBrief);
   const imp = app.querySelector("[data-imp]"), impf = app.querySelector("#impfile");
   if (imp && impf) { imp.onclick = () => impf.click(); impf.onchange = readImportFile; }
 
@@ -2664,6 +2675,273 @@ function exportCSV() {
   markExported();
   toast(t("data.csv"));
   render();
+}
+
+/* ---------- Consigne pour une IA ----------
+   Le mode d'emploi du format d'échange, à coller dans un assistant pour lui faire
+   rédiger un plan importable. La table des exercices est régénérée depuis LIBRARY
+   plutôt que recopiée : les identifiants restent donc exacts sans rien dupliquer.
+   Aucune donnée d'entraînement n'y figure. */
+
+const AI_BRIEF = {
+  fr: {
+    intro: [
+      "# Atlas — écrire un plan d'entraînement importable",
+      "",
+      "Atlas est un carnet d'entraînement local (musculation, course, VTT). Tu vas produire",
+      "un fichier JSON que l'utilisateur importera dans l'application.",
+      "",
+      "## Ce que tu dois rendre",
+      "",
+      "Un seul bloc JSON valide, sans commentaire, de cette forme :",
+      "",
+      '```json',
+      '{ "templates": [',
+      '    { "id": "haut-a", "name": "Haut A", "exercises": [',
+      '        { "libId": "incline_bench_bb", "name": "Développé incliné", "sets": 4, "reps": 8, "weight": 0, "rest": 120 }',
+      '    ]}',
+      '] }',
+      '```',
+      "",
+      "## Champs",
+      "",
+      "- `libId` — identifiant de la bibliothèque, liste plus bas. C'est lui qui relie une",
+      "  séance à la suivante : sans lui, pas de préremplissage des charges, pas de record,",
+      "  pas de tendance. Toujours en utiliser un plutôt qu'un exercice libre.",
+      "- `name` — nom affiché si `libId` est absent ou inconnu. Toujours le renseigner.",
+      "- `sets` — nombre de séries, entier ≥ 1.",
+      "- `reps` — répétitions visées par série, entier ≥ 0.",
+      "- `weight` — charge de départ en kg. Mettre `0` au poids de corps, ou pour laisser",
+      "  l'utilisateur renseigner lui-même.",
+      "- `rest` — repos en secondes, ou `null` pour le réglage général (90 s).",
+      "",
+      "## Règles",
+      "",
+      "1. **Chaque `name` de modèle doit être unique et ne pas reprendre un nom existant.**",
+      "   À l'import, un modèle est ignoré **silencieusement** si son `id` ou son `name`",
+      "   (comparé en minuscules) existe déjà. Les modèles livrés d'origine s'appellent",
+      "   Push, Pull, Legs et Bras : ne pas réutiliser ces noms.",
+      "2. N'employer que des `libId` de la liste ci-dessous, copiés à l'identique.",
+      "3. Pas d'élastiques : seuls barre, haltères, kettlebell, machine et poids de corps.",
+      "4. Dates éventuelles au format ISO AAAA-MM-JJ, charges en kg, repos en secondes.",
+      "",
+      "## Planifier des séances à des dates précises (facultatif)",
+      "",
+      "Ajouter au même fichier un tableau `planned` ; `templateId` renvoie à l'`id` d'un",
+      "modèle du fichier :",
+      "",
+      '```json',
+      '{ "planned": [',
+      '    { "date": "2026-08-03", "kind": "strength", "templateId": "haut-a", "name": "Haut A" },',
+      '    { "date": "2026-08-05", "kind": "cardio", "activity": "run", "subtype": "interval" }',
+      '] }',
+      '```',
+      "",
+      "`activity` vaut `run` ou `bike`. `subtype` vaut `interval`, `tempo` ou `steady` pour",
+      "la course, `ride` ou `interval` pour le VTT.",
+      "",
+      "## Si l'utilisateur te fournit un export de son historique",
+      "",
+      "Une séance de musculation contient `exercises[].sets[] = { reps, weight, done }`.",
+      "**`done: false` signifie que la série était prévue mais n'a pas été faite** : elle ne",
+      "compte ni dans le volume ni dans les records. En tenir compte, sans quoi la charge de",
+      "travail est surestimée.",
+      "",
+      "- Volume d'une séance : somme de `reps × weight` sur les séries `done: true`, en kg·rép.",
+      "- 1RM estimé (Epley) : `charge × (1 + reps / 30)`.",
+      "- Les mesures cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sont stockées",
+      "  **en texte** et peuvent être vides : les convertir avant tout calcul.",
+      "",
+      "## Bibliothèque d'exercices",
+      "",
+      "`eq` = matériel, `mg` = groupe musculaire.",
+      "",
+    ],
+    head: "| libId | eq | mg | nom |",
+  },
+  en: {
+    intro: [
+      "# Atlas — writing an importable training plan",
+      "",
+      "Atlas is a local training log (strength, running, mountain biking). You are going to",
+      "produce a JSON file that the user will import into the app.",
+      "",
+      "## What to return",
+      "",
+      "A single valid JSON block, no comments, shaped like this:",
+      "",
+      '```json',
+      '{ "templates": [',
+      '    { "id": "upper-a", "name": "Upper A", "exercises": [',
+      '        { "libId": "incline_bench_bb", "name": "Incline bench press", "sets": 4, "reps": 8, "weight": 0, "rest": 120 }',
+      '    ]}',
+      '] }',
+      '```',
+      "",
+      "## Fields",
+      "",
+      "- `libId` — library identifier, listed below. It is what links one session to the",
+      "  next: without it there is no load pre-fill, no record, no trend. Always use one",
+      "  rather than a free-form exercise.",
+      "- `name` — shown when `libId` is missing or unknown. Always provide it.",
+      "- `sets` — number of sets, integer ≥ 1.",
+      "- `reps` — target reps per set, integer ≥ 0.",
+      "- `weight` — starting load in kg. Use `0` for bodyweight, or to let the user fill it",
+      "  in themselves.",
+      "- `rest` — rest in seconds, or `null` for the global setting (90 s).",
+      "",
+      "## Rules",
+      "",
+      "1. **Every template `name` must be unique and must not reuse an existing one.**",
+      "   On import a template is skipped **silently** if its `id` or `name` (compared",
+      "   lowercased) already exists. The templates shipped by default are called Push,",
+      "   Pull, Legs and Bras: do not reuse those names.",
+      "2. Use only `libId` values from the list below, copied verbatim.",
+      "3. No resistance bands: barbell, dumbbell, kettlebell, machine and bodyweight only.",
+      "4. Any dates in ISO YYYY-MM-DD, loads in kg, rest in seconds.",
+      "",
+      "## Scheduling sessions on given dates (optional)",
+      "",
+      "Add a `planned` array to the same file; `templateId` refers to the `id` of a template",
+      "in the file:",
+      "",
+      '```json',
+      '{ "planned": [',
+      '    { "date": "2026-08-03", "kind": "strength", "templateId": "upper-a", "name": "Upper A" },',
+      '    { "date": "2026-08-05", "kind": "cardio", "activity": "run", "subtype": "interval" }',
+      '] }',
+      '```',
+      "",
+      "`activity` is `run` or `bike`. `subtype` is `interval`, `tempo` or `steady` for",
+      "running, `ride` or `interval` for MTB.",
+      "",
+      "## If the user gives you an export of their history",
+      "",
+      "A strength session holds `exercises[].sets[] = { reps, weight, done }`.",
+      "**`done: false` means the set was planned but not performed**: it counts towards",
+      "neither volume nor records. Account for this, or the workload is overstated.",
+      "",
+      "- Session volume: sum of `reps × weight` over sets with `done: true`, in kg·rep.",
+      "- Estimated 1RM (Epley): `load × (1 + reps / 30)`.",
+      "- Cardio measurements (`duration`, `distance`, `hr`, `temp`, `elevation`) are stored",
+      "  **as text** and may be empty: convert before computing.",
+      "",
+      "## Exercise library",
+      "",
+      "`eq` = equipment, `mg` = muscle group.",
+      "",
+    ],
+    head: "| libId | eq | mg | name |",
+  },
+  it: {
+    intro: [
+      "# Atlas — scrivere un piano di allenamento importabile",
+      "",
+      "Atlas è un diario di allenamento locale (pesi, corsa, mountain bike). Devi produrre",
+      "un file JSON che l'utente importerà nell'applicazione.",
+      "",
+      "## Cosa devi restituire",
+      "",
+      "Un solo blocco JSON valido, senza commenti, di questa forma:",
+      "",
+      '```json',
+      '{ "templates": [',
+      '    { "id": "alto-a", "name": "Alto A", "exercises": [',
+      '        { "libId": "incline_bench_bb", "name": "Panca inclinata", "sets": 4, "reps": 8, "weight": 0, "rest": 120 }',
+      '    ]}',
+      '] }',
+      '```',
+      "",
+      "## Campi",
+      "",
+      "- `libId` — identificativo della libreria, elencato sotto. È ciò che collega una",
+      "  sessione alla successiva: senza, niente precompilazione dei carichi, niente record,",
+      "  niente tendenza. Usarne sempre uno invece di un esercizio libero.",
+      "- `name` — mostrato se `libId` manca o è sconosciuto. Indicarlo sempre.",
+      "- `sets` — numero di serie, intero ≥ 1.",
+      "- `reps` — ripetizioni previste per serie, intero ≥ 0.",
+      "- `weight` — carico iniziale in kg. Mettere `0` a corpo libero, o per lasciare che sia",
+      "  l'utente a inserirlo.",
+      "- `rest` — recupero in secondi, o `null` per l'impostazione generale (90 s).",
+      "",
+      "## Regole",
+      "",
+      "1. **Ogni `name` di scheda dev'essere unico e non riprendere un nome esistente.**",
+      "   All'importazione una scheda viene ignorata **silenziosamente** se il suo `id` o il",
+      "   suo `name` (confrontato in minuscolo) esiste già. Le schede incluse di serie si",
+      "   chiamano Push, Pull, Legs e Bras: non riutilizzare questi nomi.",
+      "2. Usare solo `libId` dell'elenco qui sotto, copiati identici.",
+      "3. Niente elastici: solo bilanciere, manubri, kettlebell, macchina e corpo libero.",
+      "4. Eventuali date in formato ISO AAAA-MM-GG, carichi in kg, recuperi in secondi.",
+      "",
+      "## Pianificare sessioni a date precise (facoltativo)",
+      "",
+      "Aggiungere allo stesso file un array `planned`; `templateId` rimanda all'`id` di una",
+      "scheda del file:",
+      "",
+      '```json',
+      '{ "planned": [',
+      '    { "date": "2026-08-03", "kind": "strength", "templateId": "alto-a", "name": "Alto A" },',
+      '    { "date": "2026-08-05", "kind": "cardio", "activity": "run", "subtype": "interval" }',
+      '] }',
+      '```',
+      "",
+      "`activity` vale `run` o `bike`. `subtype` vale `interval`, `tempo` o `steady` per la",
+      "corsa, `ride` o `interval` per la MTB.",
+      "",
+      "## Se l'utente ti fornisce un'esportazione del suo storico",
+      "",
+      "Una sessione di pesi contiene `exercises[].sets[] = { reps, weight, done }`.",
+      "**`done: false` significa che la serie era prevista ma non è stata svolta**: non conta",
+      "né nel volume né nei record. Tenerne conto, altrimenti il carico di lavoro risulta",
+      "sovrastimato.",
+      "",
+      "- Volume di una sessione: somma di `reps × weight` sulle serie `done: true`, in kg·rip.",
+      "- 1RM stimato (Epley): `carico × (1 + reps / 30)`.",
+      "- Le misure cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sono memorizzate",
+      "  **come testo** e possono essere vuote: convertirle prima di ogni calcolo.",
+      "",
+      "## Libreria esercizi",
+      "",
+      "`eq` = attrezzo, `mg` = gruppo muscolare.",
+      "",
+    ],
+    head: "| libId | eq | mg | nome |",
+  },
+};
+
+function buildAIBrief() {
+  const b = AI_BRIEF[lang] || AI_BRIEF.fr;
+  const lines = b.intro.slice();
+  lines.push(b.head, "| --- | --- | --- | --- |");
+  LIBRARY.forEach(x => lines.push(`| ${x.id} | ${x.eq} | ${x.mg} | ${x[lang] || x.fr} |`));
+  return lines.join("\n");
+}
+
+function copyAIBrief() {
+  const text = buildAIBrief();
+  const ok = () => toast(t("data.aibrief.ok"));
+  /* L'API presse-papier exige un contexte sécurisé : en file:// on retombe sur
+     execCommand, et si tout échoue on le dit plutôt que d'échouer en silence. */
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(ok, () => legacyCopy(text) ? ok() : toast(t("data.aibrief.fail")));
+    return;
+  }
+  legacyCopy(text) ? ok() : toast(t("data.aibrief.fail"));
+}
+
+function legacyCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let done = false;
+  try { done = document.execCommand("copy"); } catch (err) { done = false; }
+  document.body.removeChild(ta);
+  return done;
 }
 
 function readImportFile(e) {

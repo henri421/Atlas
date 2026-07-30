@@ -30,9 +30,9 @@ Aprire <https://henri421.github.io/Atlas/>, poi:
 | --- | --- |
 | **Sessione** | Avviare una sessione da una scheda, da zero, o ripetere l'ultima. Inserimento serie per serie. Registra anche le uscite di corsa e MTB. |
 | **Agenda** | Calendario mensile: pallini per le sessioni svolte, pianificazione a una data futura, avvio il giorno stesso. |
-| **Storico** | Diario di tutto ciò che è stato fatto, dal più recente, con il dettaglio delle serie. |
+| **Storico** | Diario di tutto ciò che è stato fatto, dal più recente, con il dettaglio delle serie. Contiene anche **Backup e trasferimento**: esportazione JSON e CSV, importazione. |
 | **Progressi** | Riepilogo settimanale, record per esercizio con 1RM stimato, diario del peso corporeo. |
-| **Schede** | Editor delle schede, libreria esercizi, impostazioni, backup e trasferimento. |
+| **Schede** | Editor delle schede, libreria esercizi, impostazioni. |
 
 ### Registrare una sessione
 
@@ -63,7 +63,7 @@ L'archiviazione del browser può essere svuotata senza preavviso. **Su iOS il si
 i dati di un'applicazione web dopo qualche settimana senza aperture.** Non esiste alcuna
 copia altrove: senza esportazione, i dati sono persi definitivamente.
 
-Scheda **Schede** → **Backup e trasferimento**:
+Scheda **Storico** → **Backup e trasferimento**:
 
 - **Esporta JSON** — backup completo e reimportabile. È quello che conta.
 - **Esporta CSV** — in forma piatta, per un foglio di calcolo o un'analisi.
@@ -78,6 +78,12 @@ L'applicazione mostra la data dell'ultima esportazione e la richiede dopo due se
 
 Questa sezione si rivolge a un assistente incaricato di scrivere un piano di allenamento da
 importare in Atlas, oppure di leggere un'esportazione.
+
+> **Dall'applicazione**, il pulsante «Copia le istruzioni per un'IA» (scheda Storico, sotto
+> Backup e trasferimento) mette negli appunti una versione condensata di quanto segue,
+> nella lingua corrente e con l'elenco completo degli identificativi degli esercizi. Basta
+> incollarla in un assistente. Non contiene alcun dato di allenamento: perché l'IA veda lo
+> storico, allegare anche un'esportazione JSON.
 
 ## A. Formato dei file
 

@@ -31,9 +31,9 @@ Ouvrir <https://henri421.github.io/Atlas/>, puis :
 | --- | --- |
 | **Séance** | Démarrer une séance depuis un modèle, à blanc, ou répéter la dernière. Saisie série par série. Enregistre aussi les sorties course et VTT. |
 | **Agenda** | Calendrier mensuel : pastilles des séances réalisées, planification à une date future, lancement le jour venu. |
-| **Historique** | Journal de tout ce qui a été fait, du plus récent au plus ancien, avec le détail des séries. |
+| **Historique** | Journal de tout ce qui a été fait, du plus récent au plus ancien, avec le détail des séries. Contient aussi **Sauvegarde et transfert** : export JSON et CSV, import. |
 | **Progrès** | Récapitulatif de la semaine, records par exercice avec 1RM estimé, journal du poids de corps. |
-| **Modèles** | Éditeur de modèles, bibliothèque d'exercices, réglages, sauvegarde et transfert. |
+| **Modèles** | Éditeur de modèles, bibliothèque d'exercices, réglages. |
 
 ### Saisir une séance
 
@@ -64,7 +64,7 @@ Le stockage du navigateur peut être vidé sans avertissement. **Sur iOS, le sys
 les données d'une application web après quelques semaines sans ouverture.** Il n'existe
 aucune copie ailleurs : sans export, les données sont perdues définitivement.
 
-Onglet **Modèles** → **Sauvegarde et transfert** :
+Onglet **Historique** → **Sauvegarde et transfert** :
 
 - **Exporter JSON** — sauvegarde complète et réimportable. C'est celle qui compte.
 - **Exporter CSV** — à plat, pour un tableur ou une analyse.
@@ -79,6 +79,13 @@ L'application affiche la date du dernier export et la réclame au-delà de deux 
 
 Cette section s'adresse à un assistant à qui l'on confie soit la rédaction d'un plan
 d'entraînement à importer dans Atlas, soit la lecture d'un export.
+
+> **Depuis l'application**, le bouton « Copier la consigne pour une IA » (onglet
+> Historique, sous Sauvegarde et transfert) met dans le presse-papier une version
+> condensée de ce qui suit, dans la langue courante et avec la liste complète des
+> identifiants d'exercices. Il suffit de la coller dans un assistant. Elle ne contient
+> aucune donnée d'entraînement : pour que l'IA voie l'historique, joindre en plus un
+> export JSON.
 
 ## A. Format des fichiers
 
