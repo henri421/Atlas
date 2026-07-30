@@ -79,11 +79,12 @@ L'applicazione mostra la data dell'ultima esportazione e la richiede dopo due se
 Questa sezione si rivolge a un assistente incaricato di scrivere un piano di allenamento da
 importare in Atlas, oppure di leggere un'esportazione.
 
-> **Dall'applicazione**, il pulsante «Copia le istruzioni per un'IA» (scheda Storico, sotto
-> Backup e trasferimento) mette negli appunti una versione condensata di quanto segue,
-> nella lingua corrente e con l'elenco completo degli identificativi degli esercizi. Basta
-> incollarla in un assistente. Non contiene alcun dato di allenamento: perché l'IA veda lo
-> storico, allegare anche un'esportazione JSON.
+> **Dall'applicazione**, scheda Storico, sotto Backup e trasferimento: «Copia le istruzioni
+> per un'IA» mette il testo negli appunti, «Scarica le istruzioni (.md)» salva lo stesso
+> contenuto come `atlas_prompt_<lingua>.md`, da allegare come file se l'assistente lo
+> accetta. È una versione condensata di quanto segue, nella lingua corrente e con l'elenco
+> completo degli identificativi degli esercizi. Non contiene alcun dato di allenamento:
+> perché l'IA veda lo storico, fornire anche un'esportazione JSON.
 
 ## A. Formato dei file
 

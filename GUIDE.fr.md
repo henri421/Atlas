@@ -80,12 +80,13 @@ L'application affiche la date du dernier export et la réclame au-delà de deux 
 Cette section s'adresse à un assistant à qui l'on confie soit la rédaction d'un plan
 d'entraînement à importer dans Atlas, soit la lecture d'un export.
 
-> **Depuis l'application**, le bouton « Copier la consigne pour une IA » (onglet
-> Historique, sous Sauvegarde et transfert) met dans le presse-papier une version
-> condensée de ce qui suit, dans la langue courante et avec la liste complète des
-> identifiants d'exercices. Il suffit de la coller dans un assistant. Elle ne contient
-> aucune donnée d'entraînement : pour que l'IA voie l'historique, joindre en plus un
-> export JSON.
+> **Depuis l'application**, onglet Historique, sous Sauvegarde et transfert : « Copier la
+> consigne pour une IA » met le texte dans le presse-papier, « Télécharger la consigne
+> (.md) » enregistre le même contenu en fichier `atlas_prompt_<langue>.md`, à joindre en
+> pièce jointe si l'assistant l'accepte. C'est une version condensée de ce qui suit, dans
+> la langue courante et avec la liste complète des identifiants d'exercices. Elle ne
+> contient aucune donnée d'entraînement : pour que l'IA voie l'historique, fournir en plus
+> un export JSON.
 
 ## A. Format des fichiers
 

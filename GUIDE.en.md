@@ -77,11 +77,12 @@ The app shows the date of the last export and asks for one after two weeks.
 This section addresses an assistant asked either to write a training plan for import into
 Atlas, or to read an export.
 
-> **From the app**, the "Copy the brief for an AI" button (History tab, under Backup &
-> transfer) puts a condensed version of what follows on the clipboard, in the current
-> language and with the full list of exercise identifiers. Just paste it into an
-> assistant. It contains no training data: to let the AI see the history, attach a JSON
-> export as well.
+> **From the app**, History tab, under Backup & transfer: "Copy the brief for an AI" puts
+> the text on the clipboard, "Download the brief (.md)" saves the same content as
+> `atlas_prompt_<lang>.md`, to attach as a file if the assistant accepts one. It is a
+> condensed version of what follows, in the current language and with the full list of
+> exercise identifiers. It holds no training data: to let the AI see the history, supply a
+> JSON export as well.
 
 ## A. File formats
 

@@ -654,6 +654,8 @@ const I18N = {
     "data.aibrief": "Copier la consigne pour une IA",
     "data.aibrief.ok": "Consigne copiée — colle-la dans une IA",
     "data.aibrief.fail": "Copie impossible : sélectionne et copie à la main.",
+    "data.aibrief.dl": "Télécharger la consigne (.md)",
+    "data.aibrief.dlok": "Consigne enregistrée en .md",
 
     "tpl.eyebrow": "Modèles de séance", "tpl.title": "Bibliothèque",
     "tpl.new": "+ Nouveau modèle", "tpl.addex": "+ Depuis la bibliothèque",
@@ -771,6 +773,8 @@ const I18N = {
     "data.aibrief": "Copy the brief for an AI",
     "data.aibrief.ok": "Brief copied — paste it into an AI",
     "data.aibrief.fail": "Copy failed: select and copy manually.",
+    "data.aibrief.dl": "Download the brief (.md)",
+    "data.aibrief.dlok": "Brief saved as .md",
 
     "tpl.eyebrow": "Session templates", "tpl.title": "Library",
     "tpl.new": "+ New template", "tpl.addex": "+ From the library",
@@ -888,6 +892,8 @@ const I18N = {
     "data.aibrief": "Copia le istruzioni per un'IA",
     "data.aibrief.ok": "Istruzioni copiate — incollale in un'IA",
     "data.aibrief.fail": "Copia non riuscita: seleziona e copia a mano.",
+    "data.aibrief.dl": "Scarica le istruzioni (.md)",
+    "data.aibrief.dlok": "Istruzioni salvate in .md",
 
     "tpl.eyebrow": "Schede di allenamento", "tpl.title": "Libreria",
     "tpl.new": "+ Nuova scheda", "tpl.addex": "+ Dalla libreria",
@@ -1688,7 +1694,10 @@ function viewHistory() {
       <button class="btn" data-exp-json>${esc(t("data.expjson"))}</button>
       <button class="btn" data-exp-csv>${esc(t("data.expcsv"))}</button>
     </div>
-    <button class="btn ghost" data-aibrief style="margin-top:10px">${esc(t("data.aibrief"))}</button>
+    <div class="btn-row">
+      <button class="btn ghost" data-aibrief>${esc(t("data.aibrief"))}</button>
+      <button class="btn ghost" data-aibrief-dl>${esc(t("data.aibrief.dl"))}</button>
+    </div>
     <button class="btn ghost" data-imp style="margin-top:10px">${esc(t("data.import"))}</button>
     <input type="file" id="impfile" accept=".json,application/json" style="display:none">`;
 
@@ -2463,6 +2472,7 @@ function bind() {
   app.querySelectorAll("[data-exp-json]").forEach(b => b.onclick = exportJSON);
   app.querySelectorAll("[data-exp-csv]").forEach(b => b.onclick = exportCSV);
   app.querySelectorAll("[data-aibrief]").forEach(b => b.onclick = copyAIBrief);
+  app.querySelectorAll("[data-aibrief-dl]").forEach(b => b.onclick = downloadAIBrief);
   const imp = app.querySelector("[data-imp]"), impf = app.querySelector("#impfile");
   if (imp && impf) { imp.onclick = () => impf.click(); impf.onchange = readImportFile; }
 
@@ -2928,6 +2938,13 @@ function copyAIBrief() {
     return;
   }
   legacyCopy(text) ? ok() : toast(t("data.aibrief.fail"));
+}
+
+/* Le même texte en fichier : beaucoup d'assistants acceptent une pièce jointe, plus
+   commode qu'un collage de plusieurs milliers de caractères depuis un téléphone. */
+function downloadAIBrief() {
+  download(`atlas_prompt_${lang}.md`, buildAIBrief(), "text/markdown;charset=utf-8");
+  toast(t("data.aibrief.dlok"));
 }
 
 function legacyCopy(text) {
