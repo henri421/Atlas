@@ -1,0 +1,52 @@
+Copyright (c) 2026 henri421
+Tous droits réservés. / All rights reserved.
+
+FRANÇAIS
+
+Le code source d'Atlas est publié à des fins de consultation et de
+transparence : n'importe qui doit pouvoir vérifier qu'aucune donnée
+d'entraînement n'est transmise à un serveur. Cette publication ne vaut pas
+cession de droits.
+
+Sauf autorisation écrite préalable de l'auteur, il est interdit de reproduire,
+distribuer, modifier, traduire, publier, concéder en sous-licence ou exploiter
+commercialement tout ou partie de ce logiciel, ainsi que d'en créer des œuvres
+dérivées.
+
+Sont expressément autorisés, sans démarche particulière :
+  - consulter et étudier le code source ;
+  - télécharger et exécuter l'application pour son propre usage personnel ;
+  - en conserver une copie privée à des fins de sauvegarde.
+
+LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE, EXPRESSE
+OU IMPLICITE, NOTAMMENT DE QUALITÉ MARCHANDE, D'ADÉQUATION À UN USAGE
+PARTICULIER OU D'ABSENCE DE CONTREFAÇON. L'AUTEUR NE POURRA ÊTRE TENU
+RESPONSABLE D'AUCUNE RÉCLAMATION, DOMMAGE OU AUTRE RESPONSABILITÉ, QUELLE
+QU'EN SOIT LA CAUSE, LIÉS AU LOGICIEL OU À SON UTILISATION. Cela vaut en
+particulier pour toute perte de données : le stockage du navigateur peut être
+vidé sans préavis, et l'export manuel des sauvegardes reste à la charge de
+l'utilisateur.
+
+ENGLISH
+
+The source code of Atlas is published for inspection and transparency, so that
+anyone can verify that no training data is sent to a server. Publication does
+not grant any licence.
+
+Except with the prior written permission of the author, you may not reproduce,
+distribute, modify, translate, publish, sublicense or commercially exploit this
+software in whole or in part, nor create derivative works from it.
+
+The following are expressly permitted, with no formality required:
+  - reading and studying the source code;
+  - downloading and running the application for your own personal use;
+  - keeping a private copy for backup purposes.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. This applies in
+particular to any loss of data: browser storage may be cleared without warning,
+and exporting backups remains the user's responsibility.

@@ -1,0 +1,18 @@
+# Les documents de travail (cahier des charges, journal de développement, note de
+# déploiement) vivent hors de ce dépôt, dans ../atlas_docs/. Les motifs ci-dessous ne
+# sont qu'un filet de sécurité, au cas où une copie reviendrait ici par mégarde.
+DEPLOIEMENT.md
+atlas_CDC.md
+STATUS.md
+*_CDC.md
+
+# Verrous des suites bureautiques (LibreOffice, OnlyOffice) : ces fichiers portent le
+# nom de l'utilisateur, celui de la machine et un chemin local. À ne jamais publier.
+.~lock.*#
+~$*
+.goutputstream-*
+
+# Divers systèmes de fichiers
+.DS_Store
+Thumbs.db
+*.swp
