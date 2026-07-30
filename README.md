@@ -3,6 +3,10 @@
 Carnet d'entraînement personnel : musculation, course et VTT. Un seul fichier HTML,
 sans build, sans compte, sans serveur.
 
+**Guide complet** — [Français](GUIDE.fr.md) · [English](GUIDE.en.md) · [Italiano](GUIDE.it.md).
+Il documente aussi les formats de données, pour qu'une IA puisse rédiger un plan
+d'entraînement importable ou analyser un export d'historique.
+
 **Aucune donnée d'entraînement ne quitte l'appareil.** Tout est écrit dans le stockage
 local du navigateur. Le dépôt ne contient que du code — aucune séance, aucun poids,
 aucune mesure. La sauvegarde se fait par export JSON manuel.
@@ -50,6 +54,7 @@ L'import propose deux modes : **fusion** (ajoute ce qui manque sans rien écrase
 | `index.html` | L'application entière : structure, styles, logique, dictionnaires |
 | `sw.js` | Service worker, cache hors ligne du shell |
 | `manifest.webmanifest` | Manifeste PWA, icônes incluses en base64 |
+| `GUIDE.fr.md` · `GUIDE.en.md` · `GUIDE.it.md` | Guide d'utilisation et instructions pour une IA |
 | `carnet_muscu_v1_archive.html` | Version 1, conservée pour archive |
 
 La v2 reprend automatiquement les données de la v1 au premier lancement. Le fichier
