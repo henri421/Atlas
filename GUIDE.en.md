@@ -37,8 +37,15 @@ Open <https://henri421.github.io/Atlas/>, then:
 
 Load a template from the Session tab. Each exercise is pre-filled with last time's loads and
 reps, with a reminder reading "last time: 4×8 at 60 kg". Adjust with the − and + buttons,
-then confirm each set with ✓. The rest timer starts on its own when you confirm a set; its
-duration is set per exercise.
+then confirm each set with ✓. The rest timer starts on its own when you confirm a set,
+**right below the exercise concerned**; its duration is set per exercise. If the countdown
+scrolls out of view, it reappears at the bottom of the screen.
+
+**Supersets.** Two or more exercises can be chained with no rest in between — pull-ups then
+dips, say. The group is framed by a blue rule, its exercises are tagged A1, A2… and its
+header shows the current round. Rest only starts after the last exercise of the group. To
+link two exercises, open the template in the Templates tab and use "⛓ Superset with next";
+the same button unlinks them.
 
 At the bottom: perceived effort (RPE, 1 to 10), a free note, then **Save**.
 
@@ -144,6 +151,21 @@ A plan is an array of templates. Each template describes a reusable session.
 | `reps` | integer ≥ 0 | Target reps per set. |
 | `weight` | number | Starting load in kg. **Use `0` for bodyweight**, or to let the user fill it in. |
 | `rest` | integer or `null` | Rest in seconds. `null` applies the global setting (90 s by default). |
+| `linkNext` | boolean | `true` chains this exercise straight into the next one with no rest (superset). Optional, `false` by default. |
+
+### Supersets
+
+To chain several exercises, set `linkNext: true` on each one **except the last** of the
+group. Rest only fires at the end, using the duration set on that last exercise — the `rest`
+of the other members is ignored. Give every member the same number of sets: the round
+counter takes the maximum across the group.
+
+```json
+{ "exercises": [
+    { "libId": "pullup", "name": "Pull-up", "sets": 4, "reps": 6, "weight": 0, "linkNext": true },
+    { "libId": "chest_dip", "name": "Dip", "sets": 4, "reps": 8, "weight": 0, "rest": 120 }
+] }
+```
 
 ### Rules to follow
 

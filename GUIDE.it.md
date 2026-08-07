@@ -39,7 +39,14 @@ Aprire <https://henri421.github.io/Atlas/>, poi:
 Caricare una scheda dalla scheda Sessione. Ogni esercizio è precompilato con i carichi e le
 ripetizioni della volta precedente, con un promemoria del tipo «ultima volta: 4×8 a 60 kg».
 Regolare con i pulsanti − e +, poi confermare ogni serie con ✓. Il timer di recupero parte da
-solo alla conferma; la durata si imposta per esercizio.
+solo alla conferma, **subito sotto l'esercizio interessato**; la durata si imposta per
+esercizio. Se scorrendo il conto alla rovescia esce dallo schermo, ricompare in basso.
+
+**Superserie.** Due o più esercizi possono concatenarsi senza recupero tra loro: trazioni e
+poi dip, per esempio. Il gruppo è incorniciato da un filetto blu, i suoi esercizi portano le
+etichette A1, A2… e l'intestazione indica il giro in corso. Il recupero parte solo dopo
+l'ultimo esercizio del gruppo. Per collegare due esercizi, aprire la scheda nell'omonima
+sezione **Schede** e usare «⛓ Superserie con il successivo»; lo stesso pulsante scollega.
 
 In fondo: lo sforzo percepito (RPE, da 1 a 10), una nota libera, poi **Salva**.
 
@@ -147,6 +154,21 @@ Un piano è un array di schede. Ogni scheda descrive una sessione tipo, riutiliz
 | `reps` | intero ≥ 0 | Ripetizioni previste per serie. |
 | `weight` | numero | Carico iniziale in kg. **Mettere `0` a corpo libero**, o per lasciare che sia l'utente a inserirlo. |
 | `rest` | intero o `null` | Recupero in secondi. `null` applica l'impostazione generale (90 s di default). |
+| `linkNext` | booleano | `true` concatena questo esercizio con il successivo senza recupero (superserie). Facoltativo, `false` per impostazione predefinita. |
+
+### Superserie
+
+Per concatenare più esercizi, mettere `linkNext: true` su ciascuno **tranne l'ultimo** del
+gruppo. Il recupero parte solo alla fine, con la durata impostata su quest'ultimo esercizio —
+il `rest` degli altri membri viene ignorato. Dare lo stesso numero di serie a tutti i membri:
+il contatore dei giri prende il massimo del gruppo.
+
+```json
+{ "exercises": [
+    { "libId": "pullup", "name": "Trazioni", "sets": 4, "reps": 6, "weight": 0, "linkNext": true },
+    { "libId": "chest_dip", "name": "Dip", "sets": 4, "reps": 8, "weight": 0, "rest": 120 }
+] }
+```
 
 ### Regole da rispettare
 

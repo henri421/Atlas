@@ -4,7 +4,7 @@
    Rôle unique : rendre l'application disponible hors ligne. Aucune donnée
    d'entraînement ne passe par ici : tout reste dans le stockage du navigateur. */
 
-const CACHE = "atlas-v2";
+const CACHE = "atlas-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {

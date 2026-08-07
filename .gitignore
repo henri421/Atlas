@@ -6,6 +6,14 @@ atlas_CDC.md
 STATUS.md
 *_CDC.md
 
+# Handoff de la refonte visuelle : le fichier livré a été intégré dans index.html, le
+# dossier n'est plus qu'une archive de travail. La planche de maquettes .dc.html ne doit
+# de toute façon pas être publiée (elle réclame un support.js absent).
+ATLAS app refonte design/
+
+# Réglages locaux de l'assistant : chemins de la machine, rien à publier.
+.claude/
+
 # Verrous des suites bureautiques (LibreOffice, OnlyOffice) : ces fichiers portent le
 # nom de l'utilisateur, celui de la machine et un chemin local. À ne jamais publier.
 .~lock.*#

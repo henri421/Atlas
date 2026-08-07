@@ -70,3 +70,13 @@ qu'aucune donnée d'entraînement ne part sur un serveur. Cette publication ne c
 droit : la réutilisation, la modification et la redistribution ne sont pas autorisées.
 Lire, exécuter l'application pour son propre usage et en garder une copie de sauvegarde
 le sont. Voir [LICENSE](LICENSE).
+
+### Polices
+
+`index.html` embarque **Barlow** et **Barlow Condensed** (sous-ensemble latin), dessinées
+par Jeremy Tribby, Copyright © 2017 The Barlow Project Authors
+(<https://github.com/jpt/barlow>), distribuées sous **SIL Open Font License 1.1**
+(<https://scripts.sil.org/OFL>). Elles sont incluses en base64 plutôt que chargées depuis
+Google Fonts : l'application doit fonctionner hors ligne et n'émettre aucune requête vers
+un tiers. La licence OFL de ces polices est indépendante du droit d'auteur ci-dessus, qui
+ne porte que sur le code d'Atlas.

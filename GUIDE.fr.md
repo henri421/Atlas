@@ -40,7 +40,14 @@ Ouvrir <https://henri421.github.io/Atlas/>, puis :
 Charger un modèle depuis l'onglet Séance. Chaque exercice est prérempli avec les charges et
 répétitions de la dernière fois, avec un rappel du type « dernière fois : 4×8 à 60 kg ».
 Ajuster au besoin avec les boutons − et +, puis valider chaque série avec ✓. Le minuteur de
-repos démarre tout seul à la validation ; sa durée se règle par exercice.
+repos démarre tout seul à la validation, **juste sous l'exercice concerné** ; sa durée se
+règle par exercice. Si le décompte sort de l'écran en défilant, il réapparaît en bas.
+
+**Superséries.** Deux exercices ou plus peuvent s'enchaîner sans repos entre eux : tractions
+puis dips, par exemple. Le groupe est encadré d'un filet bleu, ses exercices portent les
+étiquettes A1, A2… et son en-tête indique le tour en cours. Le repos ne démarre qu'après le
+dernier exercice du groupe. Pour lier deux exercices, ouvrir le modèle dans l'onglet Modèles
+et utiliser « ⛓ Superset avec le suivant » ; le même bouton délie.
 
 En bas de séance : l'effort perçu (RPE, de 1 à 10), une note libre, puis **Terminer**.
 
@@ -149,6 +156,21 @@ Un plan est un tableau de modèles. Chaque modèle décrit une séance type, ré
 | `reps` | entier ≥ 0 | Répétitions visées par série. |
 | `weight` | nombre | Charge de départ en kg. **Mettre `0` au poids de corps**, ou pour laisser l'utilisateur renseigner. |
 | `rest` | entier ou `null` | Repos en secondes. `null` applique le réglage général (90 s par défaut). |
+| `linkNext` | booléen | `true` enchaîne cet exercice avec le suivant sans repos (supersérie). Facultatif, `false` par défaut. |
+
+### Superséries
+
+Pour enchaîner plusieurs exercices, poser `linkNext: true` sur chacun **sauf le dernier** du
+groupe. Le repos ne part qu'au bout, avec la durée réglée sur ce dernier exercice — le `rest`
+des autres membres est ignoré. Donner le même nombre de séries à tous les membres : le
+compteur de tours prend le maximum du groupe.
+
+```json
+{ "exercises": [
+    { "libId": "pullup", "name": "Tractions", "sets": 4, "reps": 6, "weight": 0, "linkNext": true },
+    { "libId": "chest_dip", "name": "Dips", "sets": 4, "reps": 8, "weight": 0, "rest": 120 }
+] }
+```
 
 ### Règles à respecter
 
