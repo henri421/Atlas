@@ -45,8 +45,9 @@ esercizio. Se scorrendo il conto alla rovescia esce dallo schermo, ricompare in 
 **Superserie.** Due o più esercizi possono concatenarsi senza recupero tra loro: trazioni e
 poi dip, per esempio. Il gruppo è incorniciato da un filetto blu, i suoi esercizi portano le
 etichette A1, A2… e l'intestazione indica il giro in corso. Il recupero parte solo dopo
-l'ultimo esercizio del gruppo. Per collegare due esercizi, aprire la scheda nell'omonima
-sezione **Schede** e usare «⛓ Superserie con il successivo»; lo stesso pulsante scollega.
+l'ultimo esercizio del gruppo. Per collegare due esercizi, usare «Superserie con il
+successivo» sotto l'esercizio — il pulsante c'è sia nell'editor delle schede sia durante la
+sessione; lo stesso pulsante scollega.
 
 In fondo: lo sforzo percepito (RPE, da 1 a 10), una nota libera, poi **Salva**.
 
@@ -62,7 +63,21 @@ giorno stesso; avviarla ne cambia lo stato da pianificata a svolta.
   confermate**. Unità: kg·rip.
 - **1RM stimato** — formula di Epley: `1RM = carico × (1 + ripetizioni / 30)`.
 - **Record per esercizio** — la serie con il 1RM stimato più alto.
+- **Carico sollevato** — su un esercizio con **manubri** il carico annotato è quello di
+  **un** manubrio: il volume li conta quindi entrambi. Con bilanciere, macchina e
+  kettlebell il valore annotato è già il carico totale.
+- **Cruscotto** — scheda Progressi: settimana in corso, prossimo impegno, tendenze per
+  settimana, mese o anno, ripartizione per gruppo muscolare, equilibrio spinta/trazione,
+  passi cardio distinti tra uscite facili e intervalli, forza relativa, carico acuto su
+  cronico e un calcolatore di 1RM a sette formule.
+- **1RM del calcolatore** — sette formule a scelta, o la loro media. Il monitoraggio nel
+  tempo resta su Epley qualunque sia la formula mostrata: cambiarla in corsa deformerebbe
+  la tendenza.
 - **Passo** — durata divisa per distanza, in min/km.
+- **Durata di una sessione di pesi** — misurata automaticamente tra l'avvio e il salvataggio,
+  correggibile prima di confermare. Le sessioni registrate prima del 2026-08-07 non hanno
+  orari: la loro durata resta sconosciuta e vengono escluse dalle medie invece di contare
+  zero. La durata del cardio resta inserita a mano.
 
 ## 5. Backup — da non rimandare
 
@@ -109,13 +124,13 @@ Un'esportazione JSON completa ha questa forma:
 ```json
 {
   "app": "atlas",
-  "version": 2,
+  "version": 3,
   "exported": "2026-07-30T09:41:13.000Z",
   "templates":  [ /* schede di allenamento */ ],
   "history":    [ /* sessioni svolte */ ],
   "planned":    [ /* sessioni pianificate */ ],
   "bodyweight": [ { "date": "2026-07-30", "value": 78.4 } ],
-  "settings":   { "restDefault": 90, "restAuto": true, "sound": true }
+  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley" }
 }
 ```
 
@@ -155,6 +170,9 @@ Un piano è un array di schede. Ogni scheda descrive una sessione tipo, riutiliz
 | `weight` | numero | Carico iniziale in kg. **Mettere `0` a corpo libero**, o per lasciare che sia l'utente a inserirlo. |
 | `rest` | intero o `null` | Recupero in secondi. `null` applica l'impostazione generale (90 s di default). |
 | `linkNext` | booleano | `true` concatena questo esercizio con il successivo senza recupero (superserie). Facoltativo, `false` per impostazione predefinita. |
+
+Una scheda accetta anche `archived: true`: sparisce allora dalla schermata di avvio senza
+sparire dallo storico. Utile per le schede settimanali che si accumulano.
 
 ### Superserie
 
@@ -214,6 +232,8 @@ all'`id` di una scheda presente nello stesso file o già nell'applicazione.
   "kind": "strength",
   "name": "Push",
   "date": "2026-07-28",
+  "startedAt": "2026-07-28T18:04:11.000Z",
+  "endedAt": "2026-07-28T19:16:02.000Z",
   "rpe": 8,
   "note": "spalla destra sensibile",
   "exercises": [
@@ -265,7 +285,7 @@ Una riga per serie di pesi, per uscita cardio e per pesata. Le intestazioni sono
 ```
 date, type, activite, sous_type, exercice, serie, reps, charge_kg, termine,
 repos_s, duree_min, distance_km, allure_min_km, fc_moy, temp_c, denivele_m,
-poids_kg, rpe, note
+poids_kg, rpe, note, duree_seance_min, superset
 ```
 
 Ovvero: data, tipo, attività, sottotipo, esercizio, numero di serie, ripetizioni, carico in

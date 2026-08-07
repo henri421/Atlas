@@ -46,8 +46,9 @@ règle par exercice. Si le décompte sort de l'écran en défilant, il réappara
 **Superséries.** Deux exercices ou plus peuvent s'enchaîner sans repos entre eux : tractions
 puis dips, par exemple. Le groupe est encadré d'un filet bleu, ses exercices portent les
 étiquettes A1, A2… et son en-tête indique le tour en cours. Le repos ne démarre qu'après le
-dernier exercice du groupe. Pour lier deux exercices, ouvrir le modèle dans l'onglet Modèles
-et utiliser « ⛓ Superset avec le suivant » ; le même bouton délie.
+dernier exercice du groupe. Pour lier deux exercices, utiliser « Superset avec le
+suivant », sous l'exercice — le bouton existe aussi bien dans l'éditeur de modèles qu'en
+pleine séance ; le même bouton délie.
 
 En bas de séance : l'effort perçu (RPE, de 1 à 10), une note libre, puis **Terminer**.
 
@@ -63,7 +64,21 @@ jour venu ; la lancer bascule son statut de planifiée à réalisée.
   uniquement**. Unité : kg·rép.
 - **1RM estimé** — formule d'Epley : `1RM = charge × (1 + répétitions / 30)`.
 - **Record par exercice** — la série au 1RM estimé le plus élevé.
+- **Charge soulevée** — sur un exercice **haltères**, la charge notée est celle d'**un**
+  haltère : le volume compte donc les deux. À la barre, à la machine et à la kettlebell,
+  la valeur notée est déjà la charge totale.
+- **Tableau de bord** — onglet Progrès : semaine en cours, prochaine échéance, tendances
+  par semaine, mois ou année, ventilation par groupe musculaire, équilibre poussée/tirage,
+  allures cardio séparées entre sorties faciles et intervalles, force relative, charge
+  aiguë sur chronique, et un calculateur de 1RM à sept formules.
+- **1RM du calculateur** — sept formules au choix, ou leur moyenne. Le suivi dans le temps,
+  lui, reste sur Epley quelle que soit la formule affichée : en changer en cours de route
+  déformerait la tendance.
 - **Allure** — durée divisée par distance, en min/km.
+- **Durée d'une séance de musculation** — mesurée automatiquement entre le lancement et
+  l'enregistrement, corrigeable avant de valider. Les séances enregistrées avant le
+  2026-08-07 n'ont pas d'horodatage : leur durée reste inconnue, et elles sont exclues des
+  moyennes plutôt que comptées à zéro. La durée du cardio, elle, reste saisie à la main.
 
 ## 5. Sauvegarde — à ne pas remettre à plus tard
 
@@ -111,13 +126,13 @@ Un export JSON complet a cette forme :
 ```json
 {
   "app": "atlas",
-  "version": 2,
+  "version": 3,
   "exported": "2026-07-30T09:41:13.000Z",
   "templates":  [ /* modèles de séance */ ],
   "history":    [ /* séances réalisées */ ],
   "planned":    [ /* séances planifiées */ ],
   "bodyweight": [ { "date": "2026-07-30", "value": 78.4 } ],
-  "settings":   { "restDefault": 90, "restAuto": true, "sound": true }
+  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley" }
 }
 ```
 
@@ -157,6 +172,9 @@ Un plan est un tableau de modèles. Chaque modèle décrit une séance type, ré
 | `weight` | nombre | Charge de départ en kg. **Mettre `0` au poids de corps**, ou pour laisser l'utilisateur renseigner. |
 | `rest` | entier ou `null` | Repos en secondes. `null` applique le réglage général (90 s par défaut). |
 | `linkNext` | booléen | `true` enchaîne cet exercice avec le suivant sans repos (supersérie). Facultatif, `false` par défaut. |
+
+Un modèle accepte aussi `archived: true` : il disparaît alors de l'écran de lancement sans
+disparaître de l'historique. Utile pour les modèles hebdomadaires qui s'accumulent.
 
 ### Superséries
 
@@ -216,6 +234,8 @@ course, `ride` ou `interval` pour le VTT.
   "kind": "strength",
   "name": "Push",
   "date": "2026-07-28",
+  "startedAt": "2026-07-28T18:04:11.000Z",
+  "endedAt": "2026-07-28T19:16:02.000Z",
   "rpe": 8,
   "note": "épaule droite sensible",
   "exercises": [
@@ -268,11 +288,16 @@ Une ligne par série de musculation, par sortie cardio et par pesée. Colonnes :
 ```
 date, type, activite, sous_type, exercice, serie, reps, charge_kg, termine,
 repos_s, duree_min, distance_km, allure_min_km, fc_moy, temp_c, denivele_m,
-poids_kg, rpe, note
+poids_kg, rpe, note, duree_seance_min, superset
 ```
 
 La colonne `type` vaut `muscu`, `cardio` ou `poids`, et détermine quelles autres colonnes
-sont remplies. `termine` vaut `1` ou `0` et correspond à `done`.
+sont remplies. `termine` vaut `1` ou `0` et correspond à `done`. `duree_seance_min` est la
+durée réelle de la séance de musculation, vide si elle n'est pas horodatée. `superset` porte
+`A1`, `A2`, `B1`… pour les exercices enchaînés, et reste vide pour un exercice isolé.
+
+Toute colonne nouvelle est ajoutée **en fin de ligne**, pour qu'un tableur ou un script écrit
+sur un ancien export continue de lire les colonnes à la même place.
 
 ### Analyses utiles
 

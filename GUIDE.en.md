@@ -44,8 +44,8 @@ scrolls out of view, it reappears at the bottom of the screen.
 **Supersets.** Two or more exercises can be chained with no rest in between — pull-ups then
 dips, say. The group is framed by a blue rule, its exercises are tagged A1, A2… and its
 header shows the current round. Rest only starts after the last exercise of the group. To
-link two exercises, open the template in the Templates tab and use "⛓ Superset with next";
-the same button unlinks them.
+link two exercises, use "Superset with the next" underneath the exercise — the button is in
+the template editor and in the running session alike; the same button unlinks them.
 
 At the bottom: perceived effort (RPE, 1 to 10), a free note, then **Save**.
 
@@ -60,7 +60,20 @@ flips its status from planned to completed.
 - **Volume (tonnage)** — sum of `reps × load` over **completed sets only**. Unit: kg·rep.
 - **Estimated 1RM** — Epley's formula: `1RM = load × (1 + reps / 30)`.
 - **Per-exercise record** — the set with the highest estimated 1RM.
+- **Load lifted** — on a **dumbbell** exercise the load written down is that of **one**
+  dumbbell, so volume counts both. Barbell, machine and kettlebell values are already the
+  total load.
+- **Dashboard** — Progress tab: current week, what is coming up, trends by week, month or
+  year, breakdown by muscle group, push/pull balance, cardio paces kept apart between easy
+  outings and intervals, relative strength, acute-to-chronic load, and a 1RM calculator
+  with seven formulas.
+- **Calculator 1RM** — seven formulas or their average. Tracking over time always uses
+  Epley whichever is displayed: switching mid-course would distort the trend.
 - **Pace** — duration divided by distance, in min/km.
+- **Strength session duration** — measured automatically between start and save, correctable
+  before confirming. Sessions recorded before 2026-08-07 carry no timestamps: their duration
+  stays unknown and they are excluded from averages rather than counted as zero. Cardio
+  duration is still entered by hand.
 
 ## 5. Backups — do not put this off
 
@@ -106,13 +119,13 @@ A full JSON export looks like this:
 ```json
 {
   "app": "atlas",
-  "version": 2,
+  "version": 3,
   "exported": "2026-07-30T09:41:13.000Z",
   "templates":  [ /* session templates */ ],
   "history":    [ /* completed sessions */ ],
   "planned":    [ /* planned sessions */ ],
   "bodyweight": [ { "date": "2026-07-30", "value": 78.4 } ],
-  "settings":   { "restDefault": 90, "restAuto": true, "sound": true }
+  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley" }
 }
 ```
 
@@ -152,6 +165,9 @@ A plan is an array of templates. Each template describes a reusable session.
 | `weight` | number | Starting load in kg. **Use `0` for bodyweight**, or to let the user fill it in. |
 | `rest` | integer or `null` | Rest in seconds. `null` applies the global setting (90 s by default). |
 | `linkNext` | boolean | `true` chains this exercise straight into the next one with no rest (superset). Optional, `false` by default. |
+
+A template also accepts `archived: true`: it then disappears from the start screen without
+disappearing from the history. Handy for weekly templates that pile up.
 
 ### Supersets
 
@@ -208,6 +224,8 @@ template in the same file or already in the app.
   "kind": "strength",
   "name": "Push",
   "date": "2026-07-28",
+  "startedAt": "2026-07-28T18:04:11.000Z",
+  "endedAt": "2026-07-28T19:16:02.000Z",
   "rpe": 8,
   "note": "right shoulder tender",
   "exercises": [
@@ -260,7 +278,7 @@ One row per strength set, per cardio outing and per weigh-in. The headers are in
 ```
 date, type, activite, sous_type, exercice, serie, reps, charge_kg, termine,
 repos_s, duree_min, distance_km, allure_min_km, fc_moy, temp_c, denivele_m,
-poids_kg, rpe, note
+poids_kg, rpe, note, duree_seance_min, superset
 ```
 
 Which reads: date, type, activity, subtype, exercise, set number, reps, load in kg,

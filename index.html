@@ -318,6 +318,16 @@
   .di-x{flex:none;width:34px;height:34px;border:none;border-radius:0;background:none;
     color:var(--muted);font-size:14px;}
 
+  /* ---------- Histogramme ---------- */
+  .bc{margin-bottom:6px;}
+  .bc-max{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
+  .bc-cols{display:flex;align-items:flex-end;gap:6px;height:120px;border-bottom:1px solid var(--border);}
+  .bc-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;}
+  .bc-bar{flex:1;display:flex;align-items:flex-end;}
+  .bc-bar span{display:block;width:100%;background:var(--accent);min-height:0;}
+  .bc-lb{font-size:10px;color:var(--faint);text-align:center;padding-top:5px;
+    text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
   /* ---------- Statistiques ---------- */
   .stats{display:flex;gap:0;margin-bottom:6px;}
   .stat{flex:1;min-width:0;background:none;border:none;border-left:1px solid var(--rule);
@@ -466,6 +476,9 @@ const DB = (() => {
     restDefault: 90,     // secondes
     restAuto: true,      // démarrage du minuteur à la validation d'une série
     sound: true,
+    /* Formule d'affichage du calculateur. Le suivi dans le temps, lui, reste sur Epley
+       quoi qu'il arrive : changer de formule en cours de route déformerait la tendance. */
+    rmFormula: "epley",
     lastExport: null,    // ISO
   };
 
@@ -507,6 +520,9 @@ const DB = (() => {
     return {
       id: t.id || genId(),
       name: t.name || "Modèle",
+      /* Un modèle archivé disparaît de l'écran de lancement sans disparaître de
+         l'historique : les séances déjà faites ne dépendent d'aucun modèle. */
+      archived: !!t.archived,
       exercises: (t.exercises || []).map(e => ({
         libId: e.libId || null,
         name: e.name || "",
@@ -537,6 +553,9 @@ const DB = (() => {
     }
     return {
       ...h, kind, id: h.id || genId(),
+      /* Horodatages depuis le 2026-08-07. Absents sur tout l'historique antérieur :
+         `null` se lit « durée inconnue », jamais « zéro minute ». */
+      startedAt: h.startedAt || null, endedAt: h.endedAt || null,
       exercises: (h.exercises || []).map(e => ({
         libId: e.libId || null,
         name: e.name || "",
@@ -591,7 +610,11 @@ const DB = (() => {
     /* -- Sauvegarde / restauration -- */
     bundle() {
       return {
-        app: "atlas", version: 2, exported: new Date().toISOString(),
+        /* 3 : ajout de linkNext sur les exercices, de startedAt/endedAt sur les séances
+           de musculation. Purement additif — un fichier v2 se relit sans rien faire, les
+           normalisateurs traitent l'absence de ces champs. Le numéro documente, il ne
+           conditionne aucune lecture. */
+        app: "atlas", version: 3, exported: new Date().toISOString(),
         templates: state.templates, history: state.history,
         planned: state.planned, bodyweight: state.bodyweight,
         settings: { ...state.settings },
@@ -700,9 +723,25 @@ const I18N = {
     "last.none": "premier passage sur cet exercice",
 
     "foot.title": "Progression", "foot.sets": "{d}/{t} séries · {v} kg·rep",
+    "foot.dur": "Durée {v}", "active.dur.fix": "Corriger la durée",
+    "active.confirm.longdur": "Cette séance a duré {v}. Séance laissée ouverte ? Corrigez la durée avant d'enregistrer, ou confirmez.",
+    "hist.duration": "Durée : {v}",
+    "hist.edit": "Modifier", "hist.updated": "Séance mise à jour ✓",
+    "active.editing": "Modification", "active.swapex": "Changer",
+    "tpl.archive": "Archiver", "tpl.unarchive": "Réactiver",
+    "data.cleanplanned": "Purger les séances planifiées passées",
+    "data.cleanplanned.ask": "Supprimer les séances planifiées antérieures à cette date (AAAA-MM-JJ) :",
+    "data.cleanplanned.none": "Aucune séance planifiée avant cette date",
+    "data.cleanplanned.confirm": "Supprimer {n} séance(s) planifiée(s) avant le {d} ?",
+    "data.cleanplanned.done": "{n} séance(s) planifiée(s) supprimée(s)",
+    "data.purge": "Tout effacer",
+    "data.purge.noexport": "Aucune sauvegarde n'a jamais été exportée. Sans export, cet effacement est définitif. Continuer quand même ?",
+    "data.purge.confirm1": "Effacer l'historique, les séances planifiées, le poids de corps et les modèles ?",
+    "data.purge.confirm2": "Dernière confirmation : cette action est irréversible. Effacer ?",
+    "data.purge.done": "Données effacées",
 
     "ss.label": "Superset", "ss.round": "Tour {d}/{t}", "ss.rest": "Repos {s}s",
-    "ss.link": "⛓ Superset avec le suivant", "ss.unlink": "⛓ Détacher du suivant",
+    "ss.link": "Superset avec le suivant", "ss.unlink": "Détacher du suivant",
     "rest.title": "Repos", "rest.plus": "+30 s", "rest.skip": "Passer",
     "rest.over": "Repos terminé", "rest.setting": "Repos {s}s",
     "rest.prompt": "Temps de repos pour « {name} », en secondes :",
@@ -785,9 +824,36 @@ const I18N = {
     "prog.best": "meilleure série", "prog.e1rm": "1RM estimé",
     "prog.trend.up": "en hausse", "prog.trend.down": "en baisse", "prog.trend.flat": "stable",
     "prog.trend.new": "nouveau",
+    "dash.eyebrow": "Tableau de bord", "dash.trends": "Tendances",
+    "dash.next": "À venir", "dash.next.none": "Rien de planifié.",
+    "dash.scale.week": "Semaine", "dash.scale.month": "Mois", "dash.scale.year": "Année",
+    "dash.tonnage.trend": "Tonnage par période", "dash.km.trend": "Distance par période",
+    "dash.mg.title": "Par groupe musculaire", "dash.mg.other": "Autre",
+    "dash.pushpull": "Poussée / tirage : {v}",
+    "dash.pushpull.hint": "pectoraux et épaules rapportés au dos ; les bras sont écartés, le groupe mêle biceps et triceps",
+    "dash.cardio.title": "Cardio", "dash.cardio.easy": "Sorties faciles", "dash.cardio.hard": "Intervalles et tempo",
+    "dash.cardio.hint": "Allures séparées : mélanger une sortie longue et une séance d'intervalles ne veut rien dire.",
+    "dash.outings": "sorties", "dash.nohr": "FC absente",
+    "dash.percurve": "Progression par exercice",
+    "dash.overN": "sur {n} séance", "dash.overN.p": "sur {n} séances",
+    "dash.relative": "Force relative : {v} × le poids de corps",
+    "dash.perdumbbell": "par haltère",
+    "dash.stalled": "{n} exercice(s) sans progression",
+    "dash.acwr": "Charge aiguë / chronique : {v}",
+    "dash.acwr.high": "hausse rapide, à surveiller",
+    "rm.title": "Calculateur de 1RM", "rm.formula": "Formule",
+    "rm.avg": "Moyenne des sept", "rm.est": "1RM estimé",
+    "rm.warn": "au-delà de {n} répétitions, les formules divergent : valeur indicative",
+    "rm.all": "Toutes les formules",
+    "rm.pct.hint": "Charges cibles en pourcentage du 1RM, pour programmer.",
+    "rm.tracking": "Le suivi dans le temps reste calculé avec Epley, quelle que soit la formule choisie ici : changer de formule en cours de route déformerait la tendance.",
 
     "set.rest.default": "Repos par défaut (s)", "set.rest.auto": "Minuteur au clic sur ✓",
     "set.sound": "Bip de fin de repos",
+    "set.notif": "Notification de fin de repos",
+    "set.notif.hint": "Prévient même si l'écran est éteint, quand le navigateur le permet. Sur iPhone en application web, l'alerte hors application n'est pas garantie.",
+    "set.notif.no": "Ce navigateur ne gère pas les notifications",
+    "set.notif.off.how": "À retirer depuis les réglages du navigateur",
     "set.on": "Activé", "set.off": "Désactivé",
   },
 
@@ -827,9 +893,25 @@ const I18N = {
     "last.none": "first time on this exercise",
 
     "foot.title": "Progress", "foot.sets": "{d}/{t} sets · {v} kg·rep",
+    "foot.dur": "Duration {v}", "active.dur.fix": "Correct the duration",
+    "active.confirm.longdur": "This session lasted {v}. Left open by mistake? Correct the duration before saving, or confirm.",
+    "hist.duration": "Duration: {v}",
+    "hist.edit": "Edit", "hist.updated": "Session updated ✓",
+    "active.editing": "Editing", "active.swapex": "Swap",
+    "tpl.archive": "Archive", "tpl.unarchive": "Restore",
+    "data.cleanplanned": "Purge past planned sessions",
+    "data.cleanplanned.ask": "Delete planned sessions before this date (YYYY-MM-DD):",
+    "data.cleanplanned.none": "No planned session before that date",
+    "data.cleanplanned.confirm": "Delete {n} planned session(s) before {d}?",
+    "data.cleanplanned.done": "{n} planned session(s) deleted",
+    "data.purge": "Erase everything",
+    "data.purge.noexport": "No backup has ever been exported. Without one, this erasure is final. Continue anyway?",
+    "data.purge.confirm1": "Erase history, planned sessions, body weight and templates?",
+    "data.purge.confirm2": "Last confirmation: this cannot be undone. Erase?",
+    "data.purge.done": "Data erased",
 
     "ss.label": "Superset", "ss.round": "Round {d}/{t}", "ss.rest": "Rest {s}s",
-    "ss.link": "⛓ Superset with the next", "ss.unlink": "⛓ Detach from the next",
+    "ss.link": "Superset with the next", "ss.unlink": "Detach from the next",
     "rest.title": "Rest", "rest.plus": "+30 s", "rest.skip": "Skip",
     "rest.over": "Rest over", "rest.setting": "Rest {s}s",
     "rest.prompt": "Rest time for “{name}”, in seconds:",
@@ -912,9 +994,36 @@ const I18N = {
     "prog.best": "best set", "prog.e1rm": "estimated 1RM",
     "prog.trend.up": "trending up", "prog.trend.down": "trending down", "prog.trend.flat": "steady",
     "prog.trend.new": "new",
+    "dash.eyebrow": "Dashboard", "dash.trends": "Trends",
+    "dash.next": "Coming up", "dash.next.none": "Nothing planned.",
+    "dash.scale.week": "Week", "dash.scale.month": "Month", "dash.scale.year": "Year",
+    "dash.tonnage.trend": "Tonnage per period", "dash.km.trend": "Distance per period",
+    "dash.mg.title": "By muscle group", "dash.mg.other": "Other",
+    "dash.pushpull": "Push / pull: {v}",
+    "dash.pushpull.hint": "chest and shoulders over back; arms are left out, the group mixes biceps and triceps",
+    "dash.cardio.title": "Cardio", "dash.cardio.easy": "Easy outings", "dash.cardio.hard": "Intervals and tempo",
+    "dash.cardio.hint": "Paces kept apart: averaging a long run with an interval session means nothing.",
+    "dash.outings": "outings", "dash.nohr": "no HR",
+    "dash.percurve": "Progress per exercise",
+    "dash.overN": "over {n} session", "dash.overN.p": "over {n} sessions",
+    "dash.relative": "Relative strength: {v} × body weight",
+    "dash.perdumbbell": "per dumbbell",
+    "dash.stalled": "{n} exercise(s) not progressing",
+    "dash.acwr": "Acute / chronic load: {v}",
+    "dash.acwr.high": "ramping up fast, keep an eye on it",
+    "rm.title": "1RM calculator", "rm.formula": "Formula",
+    "rm.avg": "Average of the seven", "rm.est": "Estimated 1RM",
+    "rm.warn": "beyond {n} reps the formulas diverge: treat this as indicative",
+    "rm.all": "Every formula",
+    "rm.pct.hint": "Target loads as a percentage of 1RM, for programming.",
+    "rm.tracking": "Tracking over time always uses Epley, whichever formula is picked here: switching mid-course would distort the trend.",
 
     "set.rest.default": "Default rest (s)", "set.rest.auto": "Start timer on ✓",
     "set.sound": "Beep when rest ends",
+    "set.notif": "Notification when rest ends",
+    "set.notif.hint": "Alerts you even with the screen off, where the browser allows it. On iPhone as a web app, an alert outside the app is not guaranteed.",
+    "set.notif.no": "This browser has no notifications",
+    "set.notif.off.how": "Turn this off from the browser settings",
     "set.on": "On", "set.off": "Off",
   },
 
@@ -954,9 +1063,25 @@ const I18N = {
     "last.none": "prima volta su questo esercizio",
 
     "foot.title": "Avanzamento", "foot.sets": "{d}/{t} serie · {v} kg·rip",
+    "foot.dur": "Durata {v}", "active.dur.fix": "Correggi la durata",
+    "active.confirm.longdur": "Questa sessione è durata {v}. Lasciata aperta per errore? Correggi la durata prima di salvare, oppure conferma.",
+    "hist.duration": "Durata: {v}",
+    "hist.edit": "Modifica", "hist.updated": "Sessione aggiornata ✓",
+    "active.editing": "Modifica", "active.swapex": "Cambia",
+    "tpl.archive": "Archivia", "tpl.unarchive": "Ripristina",
+    "data.cleanplanned": "Elimina le sessioni pianificate passate",
+    "data.cleanplanned.ask": "Eliminare le sessioni pianificate prima di questa data (AAAA-MM-GG):",
+    "data.cleanplanned.none": "Nessuna sessione pianificata prima di questa data",
+    "data.cleanplanned.confirm": "Eliminare {n} sessione/i pianificata/e prima del {d}?",
+    "data.cleanplanned.done": "{n} sessione/i pianificata/e eliminata/e",
+    "data.purge": "Cancella tutto",
+    "data.purge.noexport": "Nessun backup è mai stato esportato. Senza, questa cancellazione è definitiva. Continuare comunque?",
+    "data.purge.confirm1": "Cancellare storico, sessioni pianificate, peso corporeo e schede?",
+    "data.purge.confirm2": "Ultima conferma: l\'azione è irreversibile. Cancellare?",
+    "data.purge.done": "Dati cancellati",
 
     "ss.label": "Superset", "ss.round": "Giro {d}/{t}", "ss.rest": "Recupero {s}s",
-    "ss.link": "⛓ Superset con il successivo", "ss.unlink": "⛓ Stacca dal successivo",
+    "ss.link": "Superset con il successivo", "ss.unlink": "Stacca dal successivo",
     "rest.title": "Recupero", "rest.plus": "+30 s", "rest.skip": "Salta",
     "rest.over": "Recupero finito", "rest.setting": "Recupero {s}s",
     "rest.prompt": "Tempo di recupero per «{name}», in secondi:",
@@ -1039,9 +1164,36 @@ const I18N = {
     "prog.best": "serie migliore", "prog.e1rm": "1RM stimato",
     "prog.trend.up": "in crescita", "prog.trend.down": "in calo", "prog.trend.flat": "stabile",
     "prog.trend.new": "nuovo",
+    "dash.eyebrow": "Cruscotto", "dash.trends": "Tendenze",
+    "dash.next": "In arrivo", "dash.next.none": "Niente in programma.",
+    "dash.scale.week": "Settimana", "dash.scale.month": "Mese", "dash.scale.year": "Anno",
+    "dash.tonnage.trend": "Volume per periodo", "dash.km.trend": "Distanza per periodo",
+    "dash.mg.title": "Per gruppo muscolare", "dash.mg.other": "Altro",
+    "dash.pushpull": "Spinta / trazione: {v}",
+    "dash.pushpull.hint": "pettorali e spalle rapportati alla schiena; le braccia restano fuori, il gruppo mescola bicipiti e tricipiti",
+    "dash.cardio.title": "Cardio", "dash.cardio.easy": "Uscite facili", "dash.cardio.hard": "Intervalli e tempo",
+    "dash.cardio.hint": "Passi tenuti distinti: mediare un lungo con una seduta di intervalli non significa nulla.",
+    "dash.outings": "uscite", "dash.nohr": "FC assente",
+    "dash.percurve": "Progressione per esercizio",
+    "dash.overN": "su {n} sessione", "dash.overN.p": "su {n} sessioni",
+    "dash.relative": "Forza relativa: {v} × il peso corporeo",
+    "dash.perdumbbell": "per manubrio",
+    "dash.stalled": "{n} esercizio/i senza progressi",
+    "dash.acwr": "Carico acuto / cronico: {v}",
+    "dash.acwr.high": "aumento rapido, da tenere d'occhio",
+    "rm.title": "Calcolatore di 1RM", "rm.formula": "Formula",
+    "rm.avg": "Media delle sette", "rm.est": "1RM stimato",
+    "rm.warn": "oltre {n} ripetizioni le formule divergono: valore indicativo",
+    "rm.all": "Tutte le formule",
+    "rm.pct.hint": "Carichi obiettivo in percentuale del 1RM, per programmare.",
+    "rm.tracking": "Il monitoraggio nel tempo resta calcolato con Epley, qualunque formula sia scelta qui: cambiarla in corsa deformerebbe la tendenza.",
 
     "set.rest.default": "Recupero predefinito (s)", "set.rest.auto": "Timer al tocco di ✓",
     "set.sound": "Bip a fine recupero",
+    "set.notif": "Notifica a fine recupero",
+    "set.notif.hint": "Avvisa anche a schermo spento, dove il browser lo consente. Su iPhone come applicazione web, l'avviso fuori dall'app non è garantito.",
+    "set.notif.no": "Questo browser non gestisce le notifiche",
+    "set.notif.off.how": "Da disattivare nelle impostazioni del browser",
     "set.on": "Attivo", "set.off": "Disattivo",
   },
 };
@@ -1342,34 +1494,233 @@ function computeRecords() {
 }
 
 /** Tonnage d'une séance de musculation : somme reps × charge des séries validées. */
+/* Au-delà, on suppose une séance oubliée ouverte plutôt qu'un entraînement fleuve. */
+const LONG_SESSION_MIN = 240;
+
+/* ---------- 1RM estimé ----------
+   Sept formules classiques. Elles estiment le maximum sur une répétition à partir
+   d'une charge `w` soulevée `r` fois, et **divergent au-delà d'une dizaine de
+   répétitions** : au-delà de RM_TRUST_REPS, l'estimation est indicative.
+   Brzycki explose à 37 répétitions (division par zéro) puis passe négative : on borne. */
+const RM_TRUST_REPS = 12;
+const RM_FORMULAS = {
+  epley:    { label: "Epley",    f: (w, r) => w * (1 + r / 30) },
+  brzycki:  { label: "Brzycki",  f: (w, r) => w * 36 / (37 - Math.min(r, 36)) },
+  lombardi: { label: "Lombardi", f: (w, r) => w * Math.pow(r, 0.10) },
+  oconner:  { label: "O'Conner", f: (w, r) => w * (1 + r / 40) },
+  lander:   { label: "Lander",   f: (w, r) => 100 * w / (101.3 - 2.67123 * Math.min(r, 36)) },
+  wathen:   { label: "Wathen",   f: (w, r) => 100 * w / (48.8 + 53.8 * Math.exp(-0.075 * r)) },
+  mayhew:   { label: "Mayhew",   f: (w, r) => 100 * w / (52.2 + 41.9 * Math.exp(-0.055 * r)) },
+};
+const RM_KEYS = Object.keys(RM_FORMULAS);
+
+/** `key` vaut un nom de formule, ou `avg` pour la moyenne des sept — qui lisse les
+    écarts entre modèles sans en privilégier un. */
+function estimate1RM(weight, reps, key) {
+  const w = Number(weight) || 0, r = Math.round(Number(reps) || 0);
+  if (w <= 0 || r <= 0) return 0;
+  if (r === 1) return w;
+  if (key === "avg") {
+    const all = RM_KEYS.map(k => RM_FORMULAS[k].f(w, r)).filter(v => isFinite(v) && v > 0);
+    return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
+  }
+  const fn = (RM_FORMULAS[key] || RM_FORMULAS.epley).f;
+  const v = fn(w, r);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+
+/** Durée réelle d'une séance de musculation, en minutes, dérivée des horodatages.
+    `null` quand la séance n'est pas horodatée — tout l'historique d'avant le 2026-08-07
+    l'est. Les appelants doivent donc traiter `null` comme « inconnu » et l'exclure des
+    moyennes, jamais le compter comme zéro. Le cardio garde sa durée saisie à la main. */
+function sessionMinutes(h) {
+  if (!h || h.kind === "cardio" || !h.startedAt || !h.endedAt) return null;
+  const ms = Date.parse(h.endedAt) - Date.parse(h.startedAt);
+  if (!isFinite(ms) || ms <= 0) return null;
+  return Math.round(ms / 60000);
+}
+
+/** Minutes écoulées depuis le début d'une séance en cours, ou null si non horodatée. */
+function elapsedMinutes(a) {
+  if (!a || !a.startedAt) return null;
+  const ms = Date.now() - Date.parse(a.startedAt);
+  if (!isFinite(ms) || ms < 0) return null;
+  return Math.round(ms / 60000);
+}
+
+/** « 1 h 05 » ou « 47 min ». */
+function fmtDuration(min) {
+  if (min == null) return "";
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} ${t("c.min")}`;
+}
+
+/** Facteur de charge d'un exercice. **Convention retenue le 2026-08-07** : sur un
+    exercice haltères, l'utilisateur note le poids d'**un seul** haltère — les deux
+    comptent dans le volume soulevé, d'où le facteur 2. Barre, machine, kettlebell et
+    poids de corps : la valeur notée est déjà la charge totale.
+    Un exercice libre, sans `libId`, ne dit rien de son matériel : facteur 1, faute de
+    mieux. Le 1RM estimé, lui, ne double pas — un 1RM d'haltère se lit par haltère. */
+function loadFactor(ex) {
+  const lib = ex && ex.libId ? LIB_BY_ID[ex.libId] : null;
+  return lib && lib.eq === "dumbbell" ? 2 : 1;
+}
+function isDumbbell(ex) { return loadFactor(ex) === 2; }
+
 function tonnage(h) {
   if (h.kind === "cardio") return 0;
-  return h.exercises.reduce((a, e) =>
-    a + e.sets.filter(s => s.done).reduce((x, s) => x + (s.reps || 0) * (s.weight || 0), 0), 0);
+  return h.exercises.reduce((a, e) => {
+    const k = loadFactor(e);
+    return a + e.sets.filter(s => s.done).reduce((x, s) => x + (s.reps || 0) * (s.weight || 0) * k, 0);
+  }, 0);
 }
 /** Volume brut, séries validées ou non — utilisé dans le détail d'historique. */
 function volumeAll(h) {
-  return h.exercises.reduce((a, e) =>
-    a + e.sets.reduce((x, s) => x + (s.reps || 0) * (s.weight || 0), 0), 0);
+  return h.exercises.reduce((a, e) => {
+    const k = loadFactor(e);
+    return a + e.sets.reduce((x, s) => x + (s.reps || 0) * (s.weight || 0) * k, 0);
+  }, 0);
 }
 
-/** Récapitulatif d'une semaine (lundi → dimanche). */
+/** Récapitulatif d'une semaine (lundi → dimanche) : cas particulier de `summaryFor`. */
 function weekSummary(anchorIso) {
   const from = weekStart(anchorIso), to = addDays(from, 6);
-  const inWeek = DB.state.history.filter(h => h.date >= from && h.date <= to);
-  const strength = inWeek.filter(h => h.kind !== "cardio");
-  const cardio = inWeek.filter(h => h.kind === "cardio");
+  const s = summaryFor(from, to);
+  s.intervalMin = entriesBetween(from, to)
+    .filter(h => h.kind === "cardio" && h.subtype === "interval")
+    .reduce((a, h) => a + (numFR(h.duration) || 0), 0);
+  return s;
+}
+
+/* ---------- Agrégations pour le tableau de bord ----------
+   Toutes bornées par deux dates ISO incluses, toutes robustes aux valeurs manquantes :
+   une semaine sans séance rend des zéros, une mesure cardio vide est ignorée et non
+   comptée pour zéro — la moyenne d'allure d'une semaine sans sortie n'existe pas, elle
+   vaut `null`. */
+
+function entriesBetween(from, to) {
+  return S.history.filter(h => h.date >= from && h.date <= to);
+}
+
+/** Récapitulatif d'une période quelconque. `weekSummary` n'en est qu'un cas. */
+function summaryFor(from, to) {
+  const inRange = entriesBetween(from, to);
+  const strength = inRange.filter(h => h.kind !== "cardio");
+  const cardio = inRange.filter(h => h.kind === "cardio");
+  const durations = strength.map(sessionMinutes).filter(v => v != null);
+  const tons = strength.reduce((a, h) => a + tonnage(h), 0);
   return {
     from, to,
-    sessions: inWeek.length,
+    sessions: inRange.length,
     strength: strength.length,
     cardio: cardio.length,
-    tonnage: strength.reduce((a, h) => a + tonnage(h), 0),
+    tonnage: tons,
     km: cardio.reduce((a, h) => a + (numFR(h.distance) || 0), 0),
     minutes: cardio.reduce((a, h) => a + (numFR(h.duration) || 0), 0),
-    intervalMin: cardio.filter(h => h.subtype === "interval")
-      .reduce((a, h) => a + (numFR(h.duration) || 0), 0),
+    elevation: cardio.reduce((a, h) => a + (numFR(h.elevation) || 0), 0),
+    /* Durée et densité ne portent que sur les séances horodatées : les anciennes
+       sont exclues, jamais comptées pour zéro. */
+    timedSessions: durations.length,
+    strengthMinutes: durations.reduce((a, v) => a + v, 0),
+    density: durations.length && durations.reduce((a, v) => a + v, 0) > 0
+      ? tons / durations.reduce((a, v) => a + v, 0) : null,
+    rpe: avgOf(inRange.map(h => h.rpe).filter(v => v > 0)),
   };
+}
+
+function avgOf(list) {
+  return list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+}
+
+/** Découpe une période en seaux consécutifs, du plus ancien au plus récent. */
+function buckets(scale, count, anchorIso) {
+  const out = [];
+  const anchor = parseISO(anchorIso || today());
+  for (let i = count - 1; i >= 0; i--) {
+    if (scale === "week") {
+      const from = addDays(weekStart(isoDate(anchor)), -7 * i);
+      out.push({ from, to: addDays(from, 6), label: fmtDateShort(from) });
+    } else if (scale === "month") {
+      const d = new Date(anchor.getFullYear(), anchor.getMonth() - i, 1);
+      const end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+      out.push({ from: isoDate(d), to: isoDate(end),
+        label: d.toLocaleDateString(locale(), { month: "short" }) });
+    } else {
+      const y = anchor.getFullYear() - i;
+      out.push({ from: `${y}-01-01`, to: `${y}-12-31`, label: String(y) });
+    }
+  }
+  return out;
+}
+
+/** Tonnage par groupe musculaire. Les six groupes de la bibliothèque sont grossiers
+    — « Bras » mêle biceps et triceps — mais c'est la seule ventilation que la donnée
+    permet aujourd'hui. Un exercice libre, sans `libId`, tombe dans « autre ». */
+function tonnageByMuscle(from, to) {
+  const acc = {};
+  entriesBetween(from, to).filter(h => h.kind !== "cardio").forEach(h => {
+    h.exercises.forEach(e => {
+      const lib = e.libId ? LIB_BY_ID[e.libId] : null;
+      const key = lib ? lib.mg : "other";
+      const k = loadFactor(e);
+      const v = e.sets.filter(s => s.done)
+        .reduce((x, s) => x + (s.reps || 0) * (s.weight || 0) * k, 0);
+      if (v > 0) acc[key] = (acc[key] || 0) + v;
+    });
+  });
+  return acc;
+}
+
+/** Équilibre poussée / tirage, utile pour surveiller l'épaule. Poussée = pectoraux et
+    épaules, tirage = dos. Les bras et le core sont laissés de côté : le groupe « Bras »
+    mélange biceps (tirage) et triceps (poussée), les y verser fausserait le rapport. */
+function pushPull(from, to) {
+  const m = tonnageByMuscle(from, to);
+  const push = (m.chest || 0) + (m.shoulders || 0);
+  const pull = m.back || 0;
+  return { push, pull, ratio: pull > 0 ? push / pull : null };
+}
+
+/** Cardio séparé par nature d'effort : mélanger une sortie longue et une séance
+    d'intervalles dans une même allure moyenne ne veut rien dire. */
+function cardioSplit(from, to) {
+  const out = { easy: [], hard: [] };
+  entriesBetween(from, to).filter(h => h.kind === "cardio").forEach(h => {
+    (h.subtype === "interval" || h.subtype === "tempo" ? out.hard : out.easy).push(h);
+  });
+  const stats = list => {
+    const km = list.reduce((a, h) => a + (numFR(h.distance) || 0), 0);
+    const min = list.reduce((a, h) => a + (numFR(h.duration) || 0), 0);
+    const hrs = list.map(h => numFR(h.hr)).filter(v => v != null);
+    return {
+      n: list.length, km, minutes: min,
+      pace: km > 0 && min > 0 ? min / km : null,
+      hr: avgOf(hrs),
+      /* Efficience : allure rapportée à la fréquence cardiaque. Plus c'est bas, mieux
+         c'est — moins de battements pour le même kilomètre. Sans FC, pas d'indicateur. */
+      efficiency: km > 0 && min > 0 && avgOf(hrs) ? (min / km) * avgOf(hrs) : null,
+    };
+  };
+  return { easy: stats(out.easy), hard: stats(out.hard) };
+}
+
+/** Charge aiguë sur charge chronique : tonnage des 7 derniers jours rapporté à la
+    moyenne hebdomadaire des 28. Au-dessus de 1,5, la charge a augmenté vite. Sans
+    quatre semaines d'historique, l'indicateur n'a pas de sens et vaut `null`. */
+function acuteChronic(anchorIso) {
+  const to = anchorIso || today();
+  const acute = summaryFor(addDays(to, -6), to).tonnage;
+  const chronic = summaryFor(addDays(to, -27), to).tonnage / 4;
+  const oldest = S.history.map(h => h.date).sort()[0];
+  if (!oldest || daysBetween(oldest, to) < 28 || chronic <= 0) return null;
+  return acute / chronic;
+}
+
+/** Exercices en stagnation : le meilleur 1RM estimé n'a pas progressé sur les
+    dernières séances. Sous `minSessions` séances, il est trop tôt pour conclure. */
+function stalledExercises(minSessions) {
+  const need = minSessions || 3;
+  return computeRecords().filter(r => r.sessions >= need && r.trend === "flat");
 }
 
 /** Série du poids de corps, triée, la plus récente en dernier. */
@@ -1423,7 +1774,8 @@ const ui = {
   calDay: today(),
   sheet: null,          // { type:"library"|"plan"|"import", … }
   lib: { eq: null, mg: null, q: "", picked: [] },
-  rest: null,           // { left, total, label, handle }
+  rest: null,           // { endsAt, total, handle, ei }
+  dash: { scale: "week", ex: null, rmW: 60, rmR: 5 },
   pendingImport: null,
 };
 
@@ -1500,7 +1852,7 @@ function viewStart() {
       todayPlans.map(p => plannedRow(p)).join("") + `<div class="divider"></div>`);
   }
 
-  const picks = S.templates.map(tpl => {
+  const picks = S.templates.filter(tpl => !tpl.archived).map(tpl => {
     const sets = tpl.exercises.reduce((a, e) => a + e.sets, 0);
     return `<button class="pick" data-load="${esc(tpl.id)}">
       <div class="t">${esc(tpl.name)}</div>
@@ -1553,6 +1905,8 @@ function viewActive() {
   const totalSets = a.exercises.reduce((x, e) => x + e.sets.length, 0);
   const doneSets = a.exercises.reduce((x, e) => x + e.sets.filter(s => s.done).length, 0);
   const pct = totalSets ? Math.round(doneSets / totalSets * 100) : 0;
+  const editing = !!a.editingId;
+  const elapsed = sessionMinutes(a) != null ? sessionMinutes(a) : elapsedMinutes(a);
 
   const exs = groupRuns(a.exercises).map(run => {
     const last = run[run.length - 1];
@@ -1581,7 +1935,7 @@ function viewActive() {
   }).join("");
 
   return `
-    <div class="eyebrow">${esc(t("active.eyebrow"))} · ${esc(a.name)}</div>
+    <div class="eyebrow">${esc(t(editing ? "active.editing" : "active.eyebrow"))} · ${esc(a.name)}</div>
     <h2 style="margin-bottom:6px">${esc(fmtDate(a.date))}</h2>
     <label class="cfield" style="margin-bottom:14px"><span>${esc(t("c.date"))}</span>
       <input type="date" data-actdate value="${esc(a.date)}"></label>
@@ -1597,7 +1951,11 @@ function viewActive() {
       </div>
       <div class="fbar"><span style="width:${pct}%"></span></div>
       <div class="fsub">${esc(t("foot.sets", { d: doneSets, t: totalSets, v: fmtNum(Math.round(tonnage(a))) }))}</div>
+      ${elapsed == null ? "" : `<div class="fsub">${esc(t("foot.dur", { v: fmtDuration(elapsed) }))}</div>`}
     </div>
+    ${elapsed == null && !editing ? "" : `<label class="cfield" style="margin-top:14px">
+      <span>${esc(t("active.dur.fix"))} (${esc(t("c.min"))})</span>
+      <input type="text" inputmode="numeric" data-actdur value="${elapsed == null ? "" : elapsed}"></label>`}
     <div class="eyebrow">${esc(t("active.rpe"))}</div>
     <div class="rpe">${rpe}</div>
     <textarea class="note" id="note" placeholder="${esc(t("active.note.ph"))}">${esc(a.note || "")}</textarea>
@@ -1617,6 +1975,19 @@ function groupRuns(list) {
     if (!ex.linkNext || i === list.length - 1) { runs.push(cur); cur = []; }
   });
   return runs;
+}
+
+/** Étiquette de supersérie par index d'exercice : « A1 », « A2 », « B1 »… Chaîne vide
+    pour un exercice isolé. Sert à l'export CSV, où la structure serait sinon perdue. */
+function supersetTags(list) {
+  const tags = [];
+  let letter = 0;
+  groupRuns(list || []).forEach(run => {
+    if (run.length < 2) { run.forEach(m => { tags[m.i] = ""; }); return; }
+    const L = String.fromCharCode(65 + (letter++ % 26));
+    run.forEach((m, k) => { tags[m.i] = L + (k + 1); });
+  });
+  return tags;
 }
 
 function exBlock(ex, ei, o) {
@@ -1660,8 +2031,10 @@ function exBlock(ex, ei, o) {
     <div class="set-actions">
       <button class="mini" data-addset="${ei}">${esc(t("set.add"))}</button>
       <button class="mini rm" data-rmset="${ei}">${esc(t("set.rm"))}</button>
+      <button class="mini" data-swapex="${ei}">${esc(t("active.swapex"))}</button>
       ${o.showRest ? `<button class="mini rest-set" data-restset="${ei}">${esc(t("rest.setting", { s: o.restSec }))}</button>` : ""}
     </div>
+    ${ei < o.total - 1 ? `<button class="tpl-link ${ex.linkNext ? "on" : ""}" data-act-link="${ei}">${esc(t(ex.linkNext ? "ss.unlink" : "ss.link"))}</button>` : ""}
   </div>`;
 }
 
@@ -1848,6 +2221,10 @@ function viewHistory() {
       <button class="btn ghost" data-paste>${esc(t("data.paste"))}</button>
       <button class="btn ghost" data-imp>${esc(t("data.import"))}</button>
     </div>
+    <div class="btn-row">
+      <button class="btn ghost" data-clean-planned>${esc(t("data.cleanplanned"))}</button>
+      <button class="btn ghost danger" data-purge>${esc(t("data.purge"))}</button>
+    </div>
     <input type="file" id="impfile" accept=".json,application/json" style="display:none">`;
 
   if (!S.history.length) {
@@ -1865,6 +2242,7 @@ function histStrength(h) {
     const detail = e.sets.map(s => `${s.reps}×${s.weight || 0}`).join("  ·  ");
     return `<div class="line"><b>${esc(exName(e))}</b> : ${esc(detail)} ${done ? `(${done}/${e.sets.length}✓)` : ""}</div>`;
   }).join("");
+  const mins = sessionMinutes(h);
   return `<div class="hist" data-hid="${esc(h.id)}">
     <div class="top" data-toggle>
       <div><div>${esc(h.name)}</div><div class="date">${esc(fmtDate(h.date))}</div></div>
@@ -1873,8 +2251,12 @@ function histStrength(h) {
     <div class="hist-detail">
       ${lines}
       ${h.note ? `<div class="line" style="margin-top:6px;color:var(--muted)">« ${esc(h.note)} »</div>` : ""}
-      <div class="line" style="margin-top:6px">${esc(t("hist.volume", { v: fmtNum(Math.round(volumeAll(h))) }))}</div>
-      <button class="mini rm" data-del="${esc(h.id)}" style="margin-top:10px;flex:none;padding:8px 14px">${esc(t("c.delete"))}</button>
+      <div class="line" style="margin-top:6px">${esc(t("hist.volume", { v: fmtNum(Math.round(volumeAll(h))) }))}${
+        mins == null ? "" : `  ·  ${esc(t("hist.duration", { v: fmtDuration(mins) }))}`}</div>
+      <div class="set-actions" style="margin-top:10px">
+        <button class="mini" data-edit="${esc(h.id)}">${esc(t("hist.edit"))}</button>
+        <button class="mini rm" data-del="${esc(h.id)}">${esc(t("c.delete"))}</button>
+      </div>
     </div>
   </div>`;
 }
@@ -1899,7 +2281,10 @@ function histCardio(h) {
     <div class="hist-detail">
       <div class="line">${esc(bits.join("  ·  ")) || esc(t("hist.nodata"))}</div>
       ${h.note ? `<div class="line" style="margin-top:6px;color:var(--muted)">« ${esc(h.note)} »</div>` : ""}
-      <button class="mini rm" data-del="${esc(h.id)}" style="margin-top:10px;flex:none;padding:8px 14px">${esc(t("c.delete"))}</button>
+      <div class="set-actions" style="margin-top:10px">
+        <button class="mini" data-edit="${esc(h.id)}">${esc(t("hist.edit"))}</button>
+        <button class="mini rm" data-del="${esc(h.id)}">${esc(t("c.delete"))}</button>
+      </div>
     </div>
   </div>`;
 }
@@ -1907,11 +2292,30 @@ function histCardio(h) {
 /* ---------- Vue : progrès ---------- */
 
 function viewProgress() {
+  const scale = ui.dash.scale;
+  const bk = buckets(scale, scale === "week" ? 8 : scale === "month" ? 6 : 3);
+  const cur = bk[bk.length - 1];
+  const sum = summaryFor(cur.from, cur.to);
   const w = weekSummary(today());
-  const bw = bodyweightSeries();
-  const records = computeRecords();
 
-  const stats = `
+  /* ---- Bandeau : la prochaine échéance et l'état de la semaine ---- */
+  const nextPlans = S.planned.slice()
+    .filter(p => p.date >= today())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 2);
+  const planBlock = nextPlans.length
+    ? `<div class="eyebrow">${esc(t("dash.next"))}</div>${nextPlans.map(p => plannedRow(p)).join("")}`
+    : `<div class="eyebrow">${esc(t("dash.next"))}</div>
+       <div class="muted" style="padding:2px 0 14px">${esc(t("dash.next.none"))}</div>`;
+
+  const backupBlock = backupDue()
+    ? `<div class="warn grey"><b>${esc(t("data.title"))}</b>${
+        esc(backupAge() === null ? t("data.duenever") : t("data.due", { n: backupAge() }))
+      }<button class="btn" data-exp-json style="margin-top:9px">${esc(t("data.expjson"))}</button></div>`
+    : "";
+
+  const acwr = acuteChronic(today());
+  const weekStats = `
     <div class="stats">
       <div class="stat"><div class="k">${esc(t("prog.sessions"))}</div>
         <div class="v">${w.sessions}</div>
@@ -1921,12 +2325,66 @@ function viewProgress() {
         <div class="u">kg·rep</div></div>
       <div class="stat"><div class="k">${esc(t("prog.km"))}</div>
         <div class="v">${esc(fmtNum(w.km, w.km % 1 ? 1 : 0))}</div>
-        <div class="u">${esc(t("c.km"))}</div></div>
+        <div class="u">${esc(t("c.km"))}${w.elevation ? ` · D+ ${Math.round(w.elevation)} m` : ""}</div></div>
       <div class="stat"><div class="k">${esc(t("prog.time"))}</div>
         <div class="v">${esc(fmtNum(Math.round(w.minutes)))}</div>
         <div class="u">${esc(t("c.min"))}${w.intervalMin ? ` · ${Math.round(w.intervalMin)} ${esc(t("sub.interval").toLowerCase())}` : ""}</div></div>
-    </div>`;
+    </div>
+    ${acwr == null ? "" : `<div class="muted" style="font-size:12px;margin-top:8px">${
+      esc(t("dash.acwr", { v: fmtNum(acwr, 2) }))}${acwr > 1.5 ? ` — ${esc(t("dash.acwr.high"))}` : ""}</div>`}`;
 
+  /* ---- Tendances sur la période choisie ---- */
+  const seg = ["week", "month", "year"].map(k =>
+    `<button data-dashscale="${k}" class="${scale === k ? "sel" : ""}">${esc(t("dash.scale." + k))}</button>`).join("");
+
+  const tonSeries = bk.map(b => summaryFor(b.from, b.to).tonnage);
+  const kmSeries = bk.map(b => summaryFor(b.from, b.to).km);
+  const labels = bk.map(b => b.label);
+  const trendBlock = `
+    <div class="eyebrow">${esc(t("dash.tonnage.trend"))}</div>
+    ${barChart(tonSeries, labels, "kg·rep")}
+    <div class="eyebrow" style="margin-top:20px">${esc(t("dash.km.trend"))}</div>
+    ${barChart(kmSeries, labels, t("c.km"))}`;
+
+  /* ---- Ventilation par groupe musculaire ---- */
+  const byMg = tonnageByMuscle(cur.from, cur.to);
+  const mgTotal = Object.values(byMg).reduce((a, b) => a + b, 0);
+  const mgRows = MUSCLES.concat(["other"]).filter(k => byMg[k]).map(k => {
+    const pct = mgTotal ? byMg[k] / mgTotal * 100 : 0;
+    return `<div class="rec">
+      <div class="rn"><div class="t">${esc(k === "other" ? t("dash.mg.other") : t("mg." + k))}</div>
+        <div class="ex-prog-bar" style="margin-top:6px"><span style="width:${pct.toFixed(0)}%"></span></div></div>
+      <div class="rv"><div class="t">${esc(fmtNum(Math.round(byMg[k])))}</div>
+        <div class="s">${pct.toFixed(0)} %</div></div>
+    </div>`;
+  }).join("");
+  const pp = pushPull(cur.from, cur.to);
+  const mgBlock = mgTotal
+    ? `<div class="eyebrow">${esc(t("dash.mg.title"))}</div>
+       <div class="card">${mgRows}</div>
+       ${pp.ratio == null ? "" : `<div class="muted" style="font-size:12px;margin-top:-4px">${
+         esc(t("dash.pushpull", { v: fmtNum(pp.ratio, 2) }))} — ${esc(t("dash.pushpull.hint"))}</div>`}`
+    : "";
+
+  /* ---- Cardio : les allures ne se mélangent pas ---- */
+  const cs = cardioSplit(cur.from, cur.to);
+  const cardioLine = (key, st) => st.n
+    ? `<div class="rec"><div class="rn">
+         <div class="t">${esc(t("dash.cardio." + key))}</div>
+         <div class="s">${st.n} ${esc(t("dash.outings"))} · ${esc(fmtNum(st.km, 1))} ${esc(t("c.km"))} · ${Math.round(st.minutes)} ${esc(t("c.min"))}</div>
+       </div><div class="rv">
+         <div class="t">${st.pace == null ? "—" : esc(fmtClock(Math.round(st.pace * 60)))}</div>
+         <div class="s">${st.hr == null ? esc(t("dash.nohr")) : Math.round(st.hr) + " bpm"}</div>
+       </div></div>`
+    : "";
+  const cardioBlock = cs.easy.n + cs.hard.n
+    ? `<div class="eyebrow">${esc(t("dash.cardio.title"))}</div>
+       <div class="card">${cardioLine("easy", cs.easy)}${cardioLine("hard", cs.hard)}</div>
+       <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("dash.cardio.hint"))}</div>`
+    : "";
+
+  /* ---- Poids de corps et force relative ---- */
+  const bw = bodyweightSeries();
   const lastBw = bw.length ? bw[bw.length - 1] : null;
   const monthAgo = addDays(today(), -30);
   const older = bw.filter(b => b.date <= monthAgo).pop() || (bw.length > 1 ? bw[0] : null);
@@ -1936,10 +2394,10 @@ function viewProgress() {
     <div class="card">
       ${bw.length
         ? `<div style="display:flex;justify-content:space-between;align-items:baseline">
-             <div class="v" style="font-family:var(--mono);font-size:26px;font-weight:800;color:var(--navy)">${esc(fmtNum(lastBw.value, 1))} kg</div>
-             <div class="muted" style="font-family:var(--mono);font-size:11px">${esc(fmtDateShort(lastBw.date))}</div>
+             <div class="v" style="font-size:26px;font-weight:800;color:var(--text)">${esc(fmtNum(lastBw.value, 1))} kg</div>
+             <div class="muted" style="font-size:11px">${esc(fmtDateShort(lastBw.date))}</div>
            </div>
-           ${delta != null ? `<div class="muted ${delta > 0 ? "down" : delta < 0 ? "up" : "flat"}" style="font-family:var(--mono);font-size:11px">${esc(t("prog.bw.delta", { d: (delta > 0 ? "+" : "") + fmtNum(delta, 1) }))}</div>` : ""}
+           ${delta != null ? `<div class="muted ${delta > 0 ? "down" : delta < 0 ? "up" : "flat"}" style="font-size:11px">${esc(t("prog.bw.delta", { d: (delta > 0 ? "+" : "") + fmtNum(delta, 1) }))}</div>` : ""}
            ${sparkline(bw.slice(-30).map(b => b.value), 320, 56)}`
         : `<div class="muted" style="margin-bottom:10px">${esc(t("prog.bw.empty"))}</div>`}
       <div class="bw-row" style="margin-top:10px">
@@ -1948,6 +2406,33 @@ function viewProgress() {
         <button class="btn" data-bwsave style="width:auto;flex:none">${esc(t("prog.bw.add"))}</button>
       </div>
     </div>`;
+
+  /* ---- Records, courbe par exercice, stagnations ---- */
+  const records = computeRecords();
+  const pick = records.find(r => r.key === ui.dash.ex) || records[0];
+  const exSelect = records.length > 1
+    ? `<select data-dashex class="cfield" style="width:100%;margin-bottom:10px">${
+        records.map(r => `<option value="${esc(r.key)}" ${pick && r.key === pick.key ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>`
+    : "";
+  const exCurve = pick && pick.values.length > 1
+    ? `${exSelect}<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div class="t" style="font-weight:600">${esc(pick.label)}</div>
+          <div class="muted" style="font-size:11px">${esc(tp("dash.overN", pick.values.length))}</div>
+        </div>
+        ${sparkline(pick.values, 320, 64)}
+        <div class="muted" style="font-size:12px">${esc(t("prog.e1rm"))} — Epley${
+          isDumbbell(pick.ex) ? ` · ${esc(t("dash.perdumbbell"))}` : ""}</div>
+        ${lastBw ? `<div class="muted" style="font-size:12px">${esc(t("dash.relative", {
+          v: fmtNum(pick.best.e1rm / lastBw.value, 2) }))}</div>` : ""}
+      </div>`
+    : exSelect;
+
+  const stalled = stalledExercises(3);
+  const stalledBlock = stalled.length
+    ? `<div class="muted" style="font-size:12px;margin-top:-4px">${
+        esc(t("dash.stalled", { n: stalled.length }))} : ${esc(stalled.slice(0, 4).map(r => r.label).join(", "))}</div>`
+    : "";
 
   const recBlock = records.length
     ? `<div class="card">${records.map(r => {
@@ -1965,19 +2450,91 @@ function viewProgress() {
           </div>
         </div>`;
       }).join("")}</div>
-      <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("prog.e1rm"))} — Epley</div>`
+      <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("prog.e1rm"))} — Epley</div>
+      ${stalledBlock}`
     : `<div class="muted" style="padding:8px 0 16px">${esc(t("prog.records.empty"))}</div>`;
 
   return `
-    <div class="eyebrow">${esc(t("prog.eyebrow"))}</div>
+    <div class="eyebrow">${esc(t("dash.eyebrow"))}</div>
     <h2 style="margin-bottom:4px">${esc(t("prog.week"))}</h2>
     <div class="sub">${esc(fmtDateShort(w.from))} → ${esc(fmtDateShort(w.to))}</div>
-    ${stats}
+    ${backupBlock}
+    ${weekStats}
     <div class="divider"></div>
+    ${planBlock}
+    <div class="divider"></div>
+    <div class="eyebrow">${esc(t("dash.trends"))}</div>
+    <div class="seg" data-segfield="dashscale" style="margin-bottom:14px">${seg}</div>
+    ${trendBlock}
+    <div class="divider"></div>
+    ${mgBlock}
+    ${mgBlock ? `<div class="divider"></div>` : ""}
+    ${cardioBlock}
+    ${cardioBlock ? `<div class="divider"></div>` : ""}
     ${bwBlock}
     <div class="divider"></div>
+    <div class="eyebrow">${esc(t("dash.percurve"))}</div>
+    ${exCurve}
+    <div class="divider"></div>
     <div class="eyebrow">${esc(t("prog.records.title"))}</div>
-    ${recBlock}`;
+    ${recBlock}
+    <div class="divider"></div>
+    ${rmCalculator()}`;
+}
+
+/** Calculateur de 1RM : une charge, un nombre de répétitions, sept formules, et la
+    table des charges cibles par pourcentage — c'est elle qui sert à programmer. */
+function rmCalculator() {
+  const w = ui.dash.rmW, r = ui.dash.rmR;
+  const key = S.settings.rmFormula || "epley";
+  const rows = RM_KEYS.map(k => {
+    const v = estimate1RM(w, r, k);
+    return `<div class="rec"><div class="rn"><div class="t">${esc(RM_FORMULAS[k].label)}</div></div>
+      <div class="rv"><div class="t">${esc(fmtNum(v, 1))} ${esc(t("c.kg"))}</div></div></div>`;
+  }).join("");
+  const one = estimate1RM(w, r, key);
+  const pcts = [95, 90, 85, 80, 75, 70, 65, 60];
+  const table = one > 0
+    ? `<div class="card">${pcts.map(pc => `<div class="rec">
+        <div class="rn"><div class="t">${pc} %</div></div>
+        <div class="rv"><div class="t">${esc(fmtNum(one * pc / 100, 1))} ${esc(t("c.kg"))}</div></div>
+      </div>`).join("")}</div>`
+    : "";
+  const sel = ["avg"].concat(RM_KEYS).map(k =>
+    `<option value="${k}" ${key === k ? "selected" : ""}>${esc(k === "avg" ? t("rm.avg") : RM_FORMULAS[k].label)}</option>`).join("");
+
+  return `<div class="eyebrow">${esc(t("rm.title"))}</div>
+    <div class="cgrid" style="margin-bottom:10px">
+      <label class="cfield"><span>${esc(t("sets.weight"))}</span>
+        <input type="text" inputmode="decimal" data-rmw value="${esc(w)}"></label>
+      <label class="cfield"><span>${esc(t("sets.reps"))}</span>
+        <input type="text" inputmode="numeric" data-rmr value="${esc(r)}"></label>
+    </div>
+    <label class="cfield" style="margin-bottom:10px"><span>${esc(t("rm.formula"))}</span>
+      <select data-rmformula>${sel}</select></label>
+    <div class="v" style="font-size:34px;font-weight:800;margin-bottom:2px">${esc(fmtNum(one, 1))} ${esc(t("c.kg"))}</div>
+    <div class="muted" style="font-size:12px;margin-bottom:12px">${esc(t("rm.est"))}${
+      r > RM_TRUST_REPS ? ` — <b>${esc(t("rm.warn", { n: RM_TRUST_REPS }))}</b>` : ""}</div>
+    ${table}
+    <div class="muted" style="font-size:12px;margin:-4px 0 14px">${esc(t("rm.pct.hint"))}</div>
+    <div class="eyebrow">${esc(t("rm.all"))}</div>
+    <div class="card">${rows}</div>
+    <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("rm.tracking"))}</div>`;
+}
+
+/** Histogramme sans dépendance : une barre par seau, étiquettes dessous. */
+function barChart(values, labels, unit) {
+  if (!values.length) return "";
+  const max = Math.max(...values, 1);
+  const bars = values.map((v, i) => {
+    const pct = Math.max(v > 0 ? 3 : 0, v / max * 100);
+    return `<div class="bc-col" title="${esc(fmtNum(Math.round(v)))} ${esc(unit || "")}">
+      <div class="bc-bar"><span style="height:${pct.toFixed(1)}%"></span></div>
+      <div class="bc-lb">${esc(labels[i] || "")}</div>
+    </div>`;
+  }).join("");
+  return `<div class="bc"><div class="bc-max">${esc(fmtNum(Math.round(max)))} ${esc(unit || "")}</div>
+    <div class="bc-cols">${bars}</div></div>`;
 }
 
 /* ---------- Vue : modèles ---------- */
@@ -2004,9 +2561,10 @@ function viewTemplates() {
         </div>
         ${ei < last ? `<button class="tpl-link ${e.linkNext ? "on" : ""}" data-tpl-link="${ti}:${ei}">${esc(t(e.linkNext ? "ss.unlink" : "ss.link"))}</button>` : ""}
       </div>`).join("");
-    return `<div class="card">
+    return `<div class="card"${tpl.archived ? ' style="opacity:.55"' : ""}>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
         <input value="${esc(tpl.name)}" data-tpl-title="${ti}" style="flex:1;min-width:0;font-weight:700;font-size:16px;color:var(--text);background:transparent;border:none;border-bottom:2px solid var(--accent);padding:4px 0">
+        <button class="mini" data-tpl-arch="${ti}" style="flex:none;padding:7px 12px">${esc(t(tpl.archived ? "tpl.unarchive" : "tpl.archive"))}</button>
         <button class="mini rm" data-tpl-del="${ti}" style="flex:none;padding:7px 12px">${esc(t("c.delete"))}</button>
       </div>
       <div data-droplist="tpl${ti}">${exs}</div>
@@ -2017,6 +2575,7 @@ function viewTemplates() {
     </div>`;
   }).join("");
 
+  const notifOn = typeof Notification !== "undefined" && Notification.permission === "granted";
   const settings = `
     <div class="divider"></div>
     <div class="eyebrow">${esc(t("c.settings"))}</div>
@@ -2037,12 +2596,20 @@ function viewTemplates() {
           <button data-restauto="0" class="${S.settings.restAuto ? "" : "sel"}">${esc(t("set.off"))}</button>
         </div>
       </div>
-      <div class="field" style="margin-bottom:0">
+      <div class="field">
         <label>${esc(t("set.sound"))}</label>
         <div class="seg">
           <button data-sound="1" class="${S.settings.sound ? "sel" : ""}">${esc(t("set.on"))}</button>
           <button data-sound="0" class="${S.settings.sound ? "" : "sel"}">${esc(t("set.off"))}</button>
         </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>${esc(t("set.notif"))}</label>
+        <div class="seg">
+          <button data-notif="1" class="${notifOn ? "sel" : ""}">${esc(t("set.on"))}</button>
+          <button data-notif="0" class="${notifOn ? "" : "sel"}">${esc(t("set.off"))}</button>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:6px">${esc(t("set.notif.hint"))}</div>
       </div>
     </div>`;
 
@@ -2174,9 +2741,10 @@ function sheetImport() {
 /* ---------- Minuteur de repos ---------- */
 
 function restMarkup(r) {
-  const pct = r.total ? Math.max(0, r.left) / r.total * 100 : 0;
+  const left = restLeft(r);
+  const pct = r.total ? left / r.total * 100 : 0;
   return `<div class="rest">
-    <span class="t">${esc(fmtClock(r.left))}</span>
+    <span class="t">${esc(fmtClock(left))}</span>
     <span class="bar"><span style="width:${pct}%"></span></span>
     <button data-restplus>${esc(t("rest.plus"))}</button>
     <button data-reststop>${esc(t("rest.skip"))}</button>
@@ -2187,7 +2755,11 @@ function wireRest(host) {
   if (!host) return;
   const p = host.querySelector("[data-restplus]");
   const s = host.querySelector("[data-reststop]");
-  if (p) p.onclick = () => { if (!ui.rest) return; ui.rest.left += 30; ui.rest.total += 30; renderRest(); };
+  if (p) p.onclick = () => {
+    if (!ui.rest) return;
+    ui.rest.endsAt += 30000; ui.rest.total += 30;
+    persistRest(); renderRest();
+  };
   if (s) s.onclick = stopRest;
 }
 
@@ -2249,6 +2821,7 @@ function startSession(templateId, planId) {
   if (!tpl) return;
   S.active = {
     id: genId(), kind: "strength", name: tpl.name, date: today(),
+    startedAt: new Date().toISOString(), endedAt: null,
     rpe: null, note: "", planId: planId || null,
     exercises: tpl.exercises.map(e => ({
       libId: e.libId || null, name: e.name, reps: e.reps, linkNext: !!e.linkNext,
@@ -2266,7 +2839,8 @@ function startBlank() {
   if (name === null) return;
   S.active = {
     id: genId(), kind: "strength", name: name || t("active.blankdefault"),
-    date: today(), rpe: null, note: "", planId: null, exercises: [],
+    date: today(), startedAt: new Date().toISOString(), endedAt: null,
+    rpe: null, note: "", planId: null, exercises: [],
   };
   DB.commit("active");
   goTab("seance");
@@ -2278,6 +2852,7 @@ function duplicateLast() {
   if (!prev) { toast(t("start.nodup")); return; }
   S.active = {
     id: genId(), kind: "strength", name: prev.name, date: today(),
+    startedAt: new Date().toISOString(), endedAt: null,
     rpe: null, note: "", planId: null,
     exercises: prev.exercises.map(e => ({
       libId: e.libId || null, name: e.name, reps: e.reps, linkNext: !!e.linkNext,
@@ -2289,19 +2864,74 @@ function duplicateLast() {
   goTab("seance");
 }
 
+/** Corrige la durée d'une séance en déplaçant son heure de début : la durée reste
+    dérivée des deux horodatages et n'est jamais stockée en double.
+    Cas particulier d'une séance ancienne, enregistrée avant l'horodatage : il n'y a
+    aucune heure sur laquelle s'appuyer, on ancre donc la fin à midi ce jour-là. Seule
+    la durée a alors du sens, pas l'heure — les analyses par moment de la journée
+    doivent l'ignorer. */
+function setActiveDuration(min) {
+  const a = S.active;
+  if (!a) return;
+  const end = a.endedAt ? Date.parse(a.endedAt)
+    : a.startedAt ? Date.now()
+    : parseISO(a.date).setHours(12, 0, 0, 0);
+  if (!a.endedAt && !a.startedAt) a.endedAt = new Date(end).toISOString();
+  a.startedAt = new Date(end - min * 60000).toISOString();
+  DB.commit("active");
+  render();
+}
+
+/** Reprend une séance enregistrée dans l'éditeur de séance. L'entrée d'origine reste
+    dans l'historique jusqu'à l'enregistrement : abandonner ne perd donc rien. */
+function editEntry(id) {
+  if (S.active) { toast(t("cal.busy")); return; }
+  const h = S.history.find(x => x.id === id);
+  if (!h) return;
+  S.active = deepCopy(h);
+  S.active.editingId = id;
+  S.active.planId = null;
+  DB.commit("active");
+  goTab("seance");
+}
+
+/** Enregistre la séance active : elle remplace l'entrée d'origine si l'on éditait,
+    à sa place dans l'historique, sinon elle s'ajoute à la fin. */
+function commitEntry(entry) {
+  const editingId = entry.editingId;
+  delete entry.editingId;
+  delete entry.restEndsAt; delete entry.restTotal; delete entry.restEi;
+  if (editingId) {
+    const i = S.history.findIndex(x => x.id === editingId);
+    if (i >= 0) { S.history[i] = entry; return true; }
+  }
+  S.history.push(entry);
+  return false;
+}
+
 function finishSession() {
   const a = S.active;
   const nb = a.exercises.reduce((x, e) => x + e.sets.length, 0);
   if (nb === 0) { toast(t("active.needsets")); return; }
   const entry = deepCopy(a);
+  /* En édition, l'heure de fin est celle de la séance d'origine : la réécrire ferait
+     d'une séance de mars une séance d'aujourd'hui. On ne la pose que sur une séance
+     réellement en cours. */
+  if (!entry.editingId) entry.endedAt = new Date().toISOString();
+  /* Une séance laissée ouverte toute la soirée gonflerait la durée sans qu'on le voie.
+     On préfère demander plutôt qu'enregistrer une valeur fausse en silence : refuser
+     ramène à la séance, où le champ « Durée » se corrige. */
+  const mins = sessionMinutes(entry);
+  if (mins != null && mins > LONG_SESSION_MIN
+      && !confirm(t("active.confirm.longdur", { v: fmtDuration(mins) }))) return;
   const planId = entry.planId;
   delete entry.planId;
-  S.history.push(entry);
+  const edited = commitEntry(entry);
   if (planId) S.planned = S.planned.filter(p => p.id !== planId);
   S.active = null;
   stopRest();
   DB.commit("history", "active", "planned");
-  toast(t("active.saved"));
+  toast(t(edited ? "hist.updated" : "active.saved"));
   goTab("historique");
 }
 
@@ -2327,11 +2957,11 @@ function finishCardio() {
   const entry = deepCopy(a);
   const planId = entry.planId;
   delete entry.planId;
-  S.history.push(entry);
+  const edited = commitEntry(entry);
   if (planId) S.planned = S.planned.filter(p => p.id !== planId);
   S.active = null;
   DB.commit("history", "active", "planned");
-  toast(t("cardio.saved"));
+  toast(t(edited ? "hist.updated" : "cardio.saved"));
   goTab("historique");
 }
 
@@ -2394,24 +3024,99 @@ function vibrate() {
   try { if (navigator.vibrate) navigator.vibrate([120, 70, 120]); } catch (e) {}
 }
 
+/* Le minuteur ne compte pas les secondes, il vise une heure de fin.
+   Un `setInterval` est suspendu ou ralenti dès que la page passe en arrière-plan —
+   sur iOS presque systématiquement — et un décompte qui se décrémente lui-même dérive
+   ou se fige. En mémorisant l'instant de fin, le temps restant se recalcule depuis
+   l'horloge à chaque affichage : la valeur est toujours juste au retour, et un repos
+   écoulé pendant l'absence se signale immédiatement.
+   L'échéance vit aussi dans la séance enregistrée, pour survivre à une application
+   tuée par le système puis rouverte. */
+function restLeft(r) {
+  if (!r) return 0;
+  return Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000));
+}
+
 function startRest(seconds, ei) {
   stopRest();
   const s = Math.round(Number(seconds) || 0);
   if (s <= 0) return;
-  ui.rest = { left: s, total: s, handle: null, ei: ei == null ? null : ei };
-  ui.rest.handle = setInterval(() => {
-    if (!ui.rest) return;
-    ui.rest.left -= 1;
-    if (ui.rest.left <= 0) { stopRest(); beep(); vibrate(); toast(t("rest.over")); }
-    else renderRest();
-  }, 1000);
+  ui.rest = { endsAt: Date.now() + s * 1000, total: s, handle: null, ei: ei == null ? null : ei };
+  ui.rest.handle = setInterval(tickRest, 250);
+  persistRest();
   renderRest();
 }
+
+/** Fin du repos : le son, la vibration et la notification ne partent qu'une fois. */
+function tickRest() {
+  if (!ui.rest) return;
+  if (restLeft(ui.rest) > 0) { renderRest(); return; }
+  stopRest();
+  beep(); vibrate(); notifyRestOver();
+  toast(t("rest.over"));
+}
+
 function stopRest() {
   if (ui.rest && ui.rest.handle) clearInterval(ui.rest.handle);
   ui.rest = null;
+  persistRest();
   renderRest();
 }
+
+/** L'échéance est rangée avec la séance active : rouvrir l'application après une
+    fermeture brutale retrouve le repos en cours, ou constate qu'il est passé. */
+function persistRest() {
+  if (!S.active) return;
+  if (ui.rest) {
+    S.active.restEndsAt = new Date(ui.rest.endsAt).toISOString();
+    S.active.restTotal = ui.rest.total;
+    S.active.restEi = ui.rest.ei;
+  } else {
+    delete S.active.restEndsAt; delete S.active.restTotal; delete S.active.restEi;
+  }
+  DB.commit("active");
+}
+
+/** Au retour au premier plan : recalcul depuis l'horloge, jamais depuis un compteur. */
+function resumeRest() {
+  if (!ui.rest) return;
+  tickRest();
+}
+
+/** Notification système à l'échéance. Amélioration progressive : elle n'existe que si
+    l'utilisateur l'a autorisée, et elle ne remplace pas une alarme en arrière-plan —
+    en PWA, seul un empaquetage natif (Capacitor) le permettrait vraiment, sur iOS
+    en particulier. */
+function notifyRestOver() {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    new Notification("Atlas", { body: t("rest.over"), tag: "atlas-rest" });
+  } catch (e) { /* le repos reste signalé par le son et la vibration */ }
+}
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeRest(); });
+window.addEventListener("focus", resumeRest);
+
+/** Application rouverte après avoir été tuée : on reprend le repos s'il court encore.
+    S'il est passé depuis peu on le signale, mais pas s'il date d'hier — rouvrir
+    l'application le lendemain ne doit pas déclencher un bip. */
+function restoreRest() {
+  const a = S.active;
+  if (!a || !a.restEndsAt) return;
+  const endsAt = Date.parse(a.restEndsAt);
+  if (!isFinite(endsAt)) { delete a.restEndsAt; return; }
+  const late = Date.now() - endsAt;
+  if (late < 0) {
+    ui.rest = { endsAt, total: a.restTotal || Math.ceil(-late / 1000), handle: null, ei: a.restEi == null ? null : a.restEi };
+    ui.rest.handle = setInterval(tickRest, 250);
+    return;
+  }
+  delete a.restEndsAt; delete a.restTotal; delete a.restEi;
+  DB.commit("active");
+  if (late < REST_LATE_TOLERANCE_MS) { beep(); vibrate(); toast(t("rest.over")); }
+}
+/* Au-delà, le repos appartient à une autre session de travail : on n'alerte plus. */
+const REST_LATE_TOLERANCE_MS = 5 * 60 * 1000;
 
 /* ---------- Bibliothèque : ajout aux modèles ou à la séance ---------- */
 
@@ -2424,7 +3129,13 @@ function openLibrary(target) {
 function addFromLibrary(ids) {
   const target = ui.sheet && ui.sheet.target;
   if (!target || !ids.length) return;
-  if (target.kind === "active" && S.active) {
+  if (target.kind === "swap" && S.active) {
+    /* Corriger une variante — une presse notée à la barre alors qu'elle était aux
+       haltères — sans perdre les séries déjà saisies : seul l'exercice change. */
+    const ex = S.active.exercises[target.ei];
+    if (ex) { ex.libId = ids[0]; ex.name = libName(ids[0]); }
+    DB.commit("active");
+  } else if (target.kind === "active" && S.active) {
     ids.forEach(id => {
       const proto = { libId: id, name: libName(id), sets: 3, reps: 10, weight: 0 };
       S.active.exercises.push({
@@ -2560,6 +3271,20 @@ function bind() {
     if (!actdate.value) return;
     S.active.date = actdate.value; DB.commit("active"); render();
   };
+  /* Corriger la durée revient à déplacer l'heure de début : la durée reste dérivée des
+     deux horodatages, jamais stockée en double. */
+  const actdur = app.querySelector("[data-actdur]");
+  if (actdur) actdur.onchange = () => {
+    const min = parseInt(actdur.value, 10);
+    if (!isFinite(min) || min < 0) { render(); return; }
+    setActiveDuration(min);
+  };
+  app.querySelectorAll("[data-act-link]").forEach(b => b.onclick = () => {
+    const ex = S.active.exercises[+b.dataset.actLink];
+    if (!ex) return;
+    ex.linkNext = !ex.linkNext;
+    DB.commit("active"); render();
+  });
   app.querySelectorAll(".stepper").forEach(st => {
     const inp = st.querySelector("input");
     const step = parseFloat(inp.dataset.step);
@@ -2670,6 +3395,37 @@ function bind() {
     S.history = S.history.filter(h => h.id !== b.dataset.del);
     DB.commit("history"); render();
   });
+  app.querySelectorAll("[data-edit]").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    editEntry(b.dataset.edit);
+  });
+  /* Ménage des séances planifiées passées : elles s'accumulent sans jamais servir. */
+  const cleanPlanned = app.querySelector("[data-clean-planned]");
+  if (cleanPlanned) cleanPlanned.onclick = () => {
+    const iso = prompt(t("data.cleanplanned.ask"), today());
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+    const doomed = S.planned.filter(p => p.date < iso);
+    if (!doomed.length) { toast(t("data.cleanplanned.none")); return; }
+    if (!confirm(t("data.cleanplanned.confirm", { n: doomed.length, d: fmtDateShort(iso) }))) return;
+    S.planned = S.planned.filter(p => p.date >= iso);
+    DB.commit("planned");
+    toast(t("data.cleanplanned.done", { n: doomed.length }));
+    render();
+  };
+  /* Purge totale : deux confirmations, et un refus net tant qu'aucune sauvegarde
+     n'existe — sans export, il n'y a aucun retour en arrière possible. */
+  const purge = app.querySelector("[data-purge]");
+  if (purge) purge.onclick = () => {
+    if (!S.settings.lastExport && !confirm(t("data.purge.noexport"))) return;
+    if (!confirm(t("data.purge.confirm1"))) return;
+    if (!confirm(t("data.purge.confirm2"))) return;
+    S.history = []; S.planned = []; S.bodyweight = []; S.active = null;
+    S.templates = DB.defaultTemplates().map(DB.normTemplate);
+    stopRest();
+    DB.commit("history", "planned", "bodyweight", "active", "templates");
+    toast(t("data.purge.done"));
+    goTab("seance");
+  };
   app.querySelectorAll("[data-exp-json]").forEach(b => b.onclick = exportJSON);
   app.querySelectorAll("[data-exp-csv]").forEach(b => b.onclick = exportCSV);
   app.querySelectorAll("[data-aibrief]").forEach(b => b.onclick = copyAIBrief);
@@ -2729,6 +3485,29 @@ function bindTemplates(app) {
     const [ti, ei] = b.dataset.tplRmex.split(":").map(Number);
     S.templates[ti].exercises.splice(ei, 1); DB.commit("templates"); render();
   });
+  /* -- Tableau de bord -- */
+  app.querySelectorAll("[data-dashscale]").forEach(b => b.onclick = () => {
+    ui.dash.scale = b.dataset.dashscale; render();
+  });
+  const dashex = app.querySelector("[data-dashex]");
+  if (dashex) dashex.onchange = () => { ui.dash.ex = dashex.value; render(); };
+  const rmw = app.querySelector("[data-rmw]");
+  if (rmw) rmw.onchange = () => { ui.dash.rmW = Math.max(0, numFR(rmw.value) || 0); render(); };
+  const rmr = app.querySelector("[data-rmr]");
+  if (rmr) rmr.onchange = () => { ui.dash.rmR = Math.max(1, parseInt(rmr.value, 10) || 1); render(); };
+  const rmf = app.querySelector("[data-rmformula]");
+  if (rmf) rmf.onchange = () => {
+    S.settings.rmFormula = rmf.value; DB.commit("settings"); render();
+  };
+
+  app.querySelectorAll("[data-swapex]").forEach(b => b.onclick = () =>
+    openLibrary({ kind: "swap", ei: +b.dataset.swapex }));
+  app.querySelectorAll("[data-tpl-arch]").forEach(b => b.onclick = () => {
+    const tpl = S.templates[+b.dataset.tplArch];
+    if (!tpl) return;
+    tpl.archived = !tpl.archived;
+    DB.commit("templates"); render();
+  });
   app.querySelectorAll("[data-tpl-link]").forEach(b => b.onclick = () => {
     const [ti, ei] = b.dataset.tplLink.split(":").map(Number);
     const ex = S.templates[ti].exercises[ei];
@@ -2766,6 +3545,15 @@ function bindTemplates(app) {
   };
   app.querySelectorAll("[data-restauto]").forEach(b => b.onclick = () => {
     S.settings.restAuto = b.dataset.restauto === "1"; DB.commit("settings"); render();
+  });
+  /* L'autorisation est détenue par le navigateur, pas par l'application : on ne la
+     stocke pas, on la demande. Elle ne peut pas être retirée depuis la page — d'où le
+     renvoi aux réglages du navigateur. */
+  app.querySelectorAll("[data-notif]").forEach(b => b.onclick = async () => {
+    if (typeof Notification === "undefined") { toast(t("set.notif.no")); return; }
+    if (b.dataset.notif === "0") { toast(t("set.notif.off.how")); return; }
+    try { await Notification.requestPermission(); } catch (e) { /* refus : rien à faire */ }
+    render();
   });
   app.querySelectorAll("[data-sound]").forEach(b => b.onclick = () => {
     S.settings.sound = b.dataset.sound === "1";
@@ -2863,9 +3651,11 @@ function exportJSON() {
 }
 
 function exportCSV() {
+  /* Toute colonne nouvelle s'ajoute **à la fin**, pour qu'un tableur ou un script écrit
+     sur un ancien export continue de lire les colonnes à la même place. */
   const head = ["date", "type", "activite", "sous_type", "exercice", "serie", "reps", "charge_kg",
     "termine", "repos_s", "duree_min", "distance_km", "allure_min_km", "fc_moy", "temp_c",
-    "denivele_m", "poids_kg", "rpe", "note"];
+    "denivele_m", "poids_kg", "rpe", "note", "duree_seance_min", "superset"];
   const rows = [head];
   const clean = s => (s == null ? "" : String(s)).replace(/[\r\n]+/g, " ");
   const blank = n => Array(n).fill("");
@@ -2875,16 +3665,19 @@ function exportCSV() {
       const pace = fmtPace(h.duration, h.distance);
       rows.push([h.date, "cardio", h.activity || "", h.subtype || "", "", "", "", "", "", "",
         h.duration || "", h.distance || "", pace ? pace.replace(" /km", "") : "",
-        h.hr || "", h.temp || "", h.elevation || "", "", h.rpe || "", clean(h.note)]);
+        h.hr || "", h.temp || "", h.elevation || "", "", h.rpe || "", clean(h.note), "", ""]);
     } else {
-      h.exercises.forEach(e => e.sets.forEach((s, i) => {
+      const mins = sessionMinutes(h);
+      const tags = supersetTags(h.exercises);
+      h.exercises.forEach((e, ei) => e.sets.forEach((s, i) => {
         rows.push([h.date, "muscu", "", "", exName(e), i + 1, s.reps, s.weight || 0,
-          s.done ? 1 : 0, e.rest == null ? "" : e.rest, ...blank(6), "", h.rpe || "", clean(h.note)]);
+          s.done ? 1 : 0, e.rest == null ? "" : e.rest, ...blank(6), "", h.rpe || "", clean(h.note),
+          mins == null ? "" : mins, tags[ei] || ""]);
       }));
     }
   });
   bodyweightSeries().forEach(b => {
-    rows.push([b.date, "poids", ...blank(14), b.value, "", ""]);
+    rows.push([b.date, "poids", ...blank(14), b.value, "", "", "", ""]);
   });
 
   const csv = rows.map(r => r.map(c => {
@@ -2986,9 +3779,18 @@ const AI_BRIEF = {
       "travail est surestimée.",
       "",
       "- Volume d'une séance : somme de `reps × weight` sur les séries `done: true`, en kg·rép.",
+      "  **Sur un exercice haltères** (`eq: \"dumbbell\"`), la charge notée est celle d'un seul",
+      "  haltère : compter le double dans le volume. Barre, machine et kettlebell sont déjà",
+      "  en charge totale.",
       "- 1RM estimé (Epley) : `charge × (1 + reps / 30)`.",
       "- Les mesures cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sont stockées",
       "  **en texte** et peuvent être vides : les convertir avant tout calcul.",
+      "- `startedAt` et `endedAt` (ISO) donnent la durée réelle d'une séance de musculation.",
+      "  **Absents avant le 2026-08-07** : la durée est alors inconnue, à exclure des moyennes",
+      "  et surtout pas à compter pour zéro. Le cardio garde sa `duration` saisie à la main.",
+      "- `linkNext: true` sur un exercice signale qu'il s'enchaîne avec le suivant sans repos",
+      "  (supersérie). Le volume et les records se calculent exercice par exercice, le",
+      "  regroupement ne les change pas.",
       "",
       "## Bibliothèque d'exercices",
       "",
@@ -3078,9 +3880,17 @@ const AI_BRIEF = {
       "neither volume nor records. Account for this, or the workload is overstated.",
       "",
       "- Session volume: sum of `reps × weight` over sets with `done: true`, in kg·rep.",
+      "  **On a dumbbell exercise** (`eq: \"dumbbell\"`) the recorded load is that of one",
+      "  dumbbell: count it twice in volume. Barbell, machine and kettlebell are already the",
+      "  total load.",
       "- Estimated 1RM (Epley): `load × (1 + reps / 30)`.",
       "- Cardio measurements (`duration`, `distance`, `hr`, `temp`, `elevation`) are stored",
       "  **as text** and may be empty: convert before computing.",
+      "- `startedAt` and `endedAt` (ISO) give the real duration of a strength session.",
+      "  **Absent before 2026-08-07**: duration is then unknown — exclude it from averages,",
+      "  never count it as zero. Cardio keeps its hand-entered `duration`.",
+      "- `linkNext: true` on an exercise means it chains into the next with no rest",
+      "  (superset). Volume and records are computed per exercise; grouping does not change them.",
       "",
       "## Exercise library",
       "",
@@ -3171,9 +3981,18 @@ const AI_BRIEF = {
       "sovrastimato.",
       "",
       "- Volume di una sessione: somma di `reps × weight` sulle serie `done: true`, in kg·rip.",
+      "  **Su un esercizio con manubri** (`eq: \"dumbbell\"`), il carico annotato è quello di un",
+      "  solo manubrio: contarlo due volte nel volume. Bilanciere, macchina e kettlebell sono",
+      "  già il carico totale.",
       "- 1RM stimato (Epley): `carico × (1 + reps / 30)`.",
       "- Le misure cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sono memorizzate",
       "  **come testo** e possono essere vuote: convertirle prima di ogni calcolo.",
+      "- `startedAt` e `endedAt` (ISO) danno la durata reale di una sessione di pesi.",
+      "  **Assenti prima del 2026-08-07**: la durata è allora sconosciuta, da escludere dalle",
+      "  medie e mai da contare come zero. Il cardio mantiene la sua `duration` inserita a mano.",
+      "- `linkNext: true` su un esercizio indica che si concatena con il successivo senza",
+      "  recupero (superserie). Volume e record si calcolano per esercizio: il raggruppamento",
+      "  non li cambia.",
       "",
       "## Libreria esercizi",
       "",
@@ -3290,8 +4109,133 @@ function applyImport(mode) {
 }
 
 /* =====================================================================
-   11. DÉMARRAGE
+   11. AUTO-TESTS
+   =====================================================================
+   Assertions sur les fonctions de calcul pures — celles dont une erreur est
+   invisible à l'œil : durées, volumes, agrégations. Elles ne s'exécutent pas
+   au démarrage normal : il faut ouvrir l'application avec `?selftest` dans
+   l'URL, ou appeler `atlasSelfTest()` depuis la console. L'application reste
+   ainsi un fichier unique, sans outillage ni dépendance de test.
    ===================================================================== */
+
+function atlasSelfTest() {
+  const out = [];
+  let ok = 0, ko = 0;
+  const eq = (label, got, want) => {
+    const good = JSON.stringify(got) === JSON.stringify(want);
+    good ? ok++ : ko++;
+    out.push(`${good ? "PASS" : "FAIL"} ${label}${good ? "" : ` — obtenu ${JSON.stringify(got)}, attendu ${JSON.stringify(want)}`}`);
+  };
+
+  /* -- Durée de séance -- */
+  const at = (h, m) => `2026-08-07T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`;
+  eq("sessionMinutes : 18h00 → 19h12 = 72 min",
+    sessionMinutes({ kind: "strength", startedAt: at(18, 0), endedAt: at(19, 12) }), 72);
+  eq("sessionMinutes : séance non horodatée = null",
+    sessionMinutes({ kind: "strength" }), null);
+  eq("sessionMinutes : fin manquante = null",
+    sessionMinutes({ kind: "strength", startedAt: at(18, 0), endedAt: null }), null);
+  eq("sessionMinutes : fin avant le début = null, jamais une durée négative",
+    sessionMinutes({ kind: "strength", startedAt: at(19, 0), endedAt: at(18, 0) }), null);
+  eq("sessionMinutes : le cardio garde sa durée saisie, pas d'horodatage",
+    sessionMinutes({ kind: "cardio", startedAt: at(18, 0), endedAt: at(19, 0) }), null);
+
+  /* -- Volume : seules les séries validées comptent -- */
+  const seance = { kind: "strength", exercises: [{ sets: [
+    { reps: 10, weight: 50, done: true },
+    { reps: 10, weight: 50, done: true },
+    { reps: 10, weight: 50, done: false },
+  ] }] };
+  eq("tonnage : 2 séries validées sur 3 = 1000, la troisième ne compte pas",
+    tonnage(seance), 1000);
+  eq("volumeAll : les 3 séries prévues = 1500", volumeAll(seance), 1500);
+  eq("tonnage : une sortie cardio ne pèse rien", tonnage({ kind: "cardio" }), 0);
+
+  /* -- 1RM estimé -- */
+  eq("epley : 100 kg × 10 reps = 133,33", Math.round(epley(100, 10) * 100) / 100, 133.33);
+  eq("epley : à 1 rep, le 1RM vaut la charge", Math.round(epley(100, 1) * 100) / 100, 103.33);
+  eq("epley : charge nulle = 0", epley(0, 10), 0);
+
+  /* -- Supersets -- */
+  const ex = n => Array.from({ length: n }, () => ({ sets: [] }));
+  const linked = ex(4);
+  linked[1].linkNext = true;          // 1 seul, puis 2+3 liés, puis 4
+  eq("groupRuns : 4 exercices dont deux liés = 3 groupes",
+    groupRuns(linked).map(r => r.length), [1, 2, 1]);
+  eq("supersetTags : seul le groupe lié est étiqueté",
+    supersetTags(linked), ["", "A1", "A2", ""]);
+  const allLinked = ex(2);
+  allLinked[0].linkNext = true;
+  eq("groupRuns : linkNext sur le dernier exercice ne déborde pas",
+    groupRuns(allLinked).map(r => r.length), [2]);
+  eq("groupRuns : liste vide = aucun groupe", groupRuns([]).map(r => r.length), []);
+
+  /* -- Minuteur : le temps restant se lit sur l'horloge, jamais sur un compteur -- */
+  eq("restLeft : 90 s devant = 90", restLeft({ endsAt: Date.now() + 90000 }), 90);
+  eq("restLeft : échéance passée = 0, jamais un négatif",
+    restLeft({ endsAt: Date.now() - 60000 }), 0);
+  eq("restLeft : pas de repos en cours = 0", restLeft(null), 0);
+
+  /* -- Convention haltère : la charge notée est celle d'un seul haltère -- */
+  eq("loadFactor : un exercice haltères compte double",
+    loadFactor({ libId: "bench_db" }), 2);
+  eq("loadFactor : la barre est déjà en charge totale",
+    loadFactor({ libId: "incline_bench_bb" }), 1);
+  eq("loadFactor : exercice libre, matériel inconnu, facteur 1",
+    loadFactor({ libId: null }), 1);
+  eq("tonnage : 10 reps à 20 kg d'haltères = 400 kg·rép, pas 200",
+    tonnage({ kind: "strength", exercises: [
+      { libId: "bench_db", sets: [{ reps: 10, weight: 20, done: true }] }] }), 400);
+  eq("tonnage : 10 reps à 20 kg à la barre = 200 kg·rép",
+    tonnage({ kind: "strength", exercises: [
+      { libId: "incline_bench_bb", sets: [{ reps: 10, weight: 20, done: true }] }] }), 200);
+
+  /* -- Les sept formules, vérifiables à la main -- */
+  const rm = (k, w, r) => Math.round(estimate1RM(w, r, k) * 100) / 100;
+  eq("Epley : 100 × (1 + 10/30)", rm("epley", 100, 10), 133.33);
+  eq("Brzycki : 100 × 36/(37−10)", rm("brzycki", 100, 10), 133.33);
+  eq("Lombardi : 100 × 10^0,10", rm("lombardi", 100, 10), 125.89);
+  eq("O'Conner : 100 × (1 + 10/40)", rm("oconner", 100, 10), 125);
+  eq("Lander : 100×100/(101,3 − 2,67123×10)", rm("lander", 100, 10), 134.07);
+  eq("Wathen : 100×100/(48,8 + 53,8·e^(−0,75))", rm("wathen", 100, 10), 134.75);
+  eq("Mayhew : 100×100/(52,2 + 41,9·e^(−0,55))", rm("mayhew", 100, 10), 130.93);
+  eq("À une répétition, toute formule rend la charge elle-même",
+    RM_KEYS.map(k => rm(k, 80, 1)), RM_KEYS.map(() => 80));
+  eq("Brzycki bornée : 40 répétitions ne renvoient ni l'infini ni un négatif",
+    estimate1RM(100, 40, "brzycki") > 0, true);
+  eq("La moyenne des sept tombe entre la plus basse et la plus haute",
+    (() => {
+      const all = RM_KEYS.map(k => estimate1RM(100, 10, k));
+      const avg = estimate1RM(100, 10, "avg");
+      return avg > Math.min(...all) && avg < Math.max(...all);
+    })(), true);
+  eq("Charge nulle : pas de 1RM", estimate1RM(0, 5, "epley"), 0);
+
+  /* -- Agrégations -- */
+  eq("buckets : 4 semaines = 4 seaux de 7 jours",
+    buckets("week", 4, "2026-08-07").map(b => daysBetween(b.from, b.to)), [6, 6, 6, 6]);
+  eq("buckets : le dernier seau contient la date d'ancrage",
+    (b => b.from <= "2026-08-07" && b.to >= "2026-08-07")(buckets("week", 4, "2026-08-07")[3]), true);
+  eq("buckets : 3 années", buckets("year", 3, "2026-08-07").map(b => b.label), ["2024", "2025", "2026"]);
+  eq("avgOf : liste vide = null, pas zéro", avgOf([]), null);
+  eq("avgOf : moyenne simple", avgOf([2, 4, 6]), 4);
+
+  return { ok, ko, lines: out };
+}
+window.atlasSelfTest = atlasSelfTest;
+
+/* =====================================================================
+   12. DÉMARRAGE
+   ===================================================================== */
+
+if (location.search.includes("selftest")) {
+  const r = atlasSelfTest();
+  document.title = `SELFTEST ${r.ko === 0 ? "OK" : "ÉCHEC"} ${r.ok}/${r.ok + r.ko}`;
+  document.body.innerHTML =
+    `<pre style="padding:16px;font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap">`
+    + `${r.ok} réussite(s), ${r.ko} échec(s)\n\n${r.lines.join("\n")}</pre>`;
+  throw new Error("selftest");   // on n'amorce pas l'application par-dessus les résultats
+}
 
 DB.load();
 lang = S.settings.lang && LANGS.includes(S.settings.lang) ? S.settings.lang : detectLang();
@@ -3301,6 +4245,7 @@ if (S.active && S.active.date) {
   const d = parseISO(S.active.date);
   ui.calYear = d.getFullYear(); ui.calMonth = d.getMonth();
 }
+restoreRest();
 
 render();
 
