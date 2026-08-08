@@ -316,15 +316,46 @@
   .di-x{flex:none;width:34px;height:34px;border:none;border-radius:0;background:none;
     color:var(--muted);font-size:14px;}
 
-  /* ---------- Histogramme ---------- */
+  /* ---------- Carrousel de charges ---------- */
+  .wpick-row td{padding:0;border:none;position:relative;height:48px;}
+  /* Positionnement absolu délibéré : dans le flux, une bande de plusieurs milliers de
+     pixels entre dans le calcul de largeur du tableau et chasse les colonnes hors de
+     l'écran. Hors flux, elle n'y contribue plus et se cale sur la largeur de la ligne. */
+  .wpick{position:absolute;left:0;right:0;top:0;bottom:0;
+    display:flex;overflow-x:auto;scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+    border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);}
+  .wpick::-webkit-scrollbar{display:none;}
+  .wpick button{flex:0 0 auto;min-width:54px;padding:0;background:none;border:none;
+    font-family:var(--cond);font-size:21px;font-weight:600;color:var(--muted);
+    letter-spacing:.02em;scroll-snap-align:center;}
+  .wpick button.on{color:var(--accent);font-weight:700;box-shadow:inset 0 -2px 0 var(--accent);}
+  .wpick button:active{background:var(--surface2);}
+
+  /* ---------- Histogrammes ----------
+     Les deux couleurs de série ne sont PAS l'accent ni le rouge d'action : elles ont été
+     validées ensemble (bande de clarté, chroma, séparation daltonienne ΔE 29,9 en
+     protanopie, 36 en vision normale, contraste sur fond blanc). Le rouge --danger reste
+     réservé aux boutons destructeurs : le réutiliser ici ferait lire « cardio » comme une
+     alerte. */
+  :root{--chart-strength:#4040E8;--chart-cardio:#C0392B;}
   .bc{margin-bottom:6px;}
-  .bc-max{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
-  .bc-cols{display:flex;align-items:flex-end;gap:6px;height:120px;border-bottom:1px solid var(--border);}
-  .bc-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;}
-  .bc-bar{flex:1;display:flex;align-items:flex-end;}
-  .bc-bar span{display:block;width:100%;background:var(--accent);min-height:0;}
+  .bc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;}
+  .bc-max{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;}
+  .bc-read{font-size:12px;color:var(--muted);text-align:right;min-height:16px;}
+  .bc-cols{display:flex;align-items:flex-end;gap:6px;height:130px;border-bottom:1px solid var(--border);}
+  .bc-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;
+    background:none;border:none;padding:0;cursor:pointer;}
+  .bc-stack{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;}
+  .bc-seg{display:block;width:100%;min-height:0;}
+  /* Extrémité arrondie sur le seul segment de tête, le pied restant ancré à la ligne. */
+  .bc-stack .bc-seg:first-child{border-radius:4px 4px 0 0;}
+  .bc-col.on .bc-seg{outline:2px solid var(--text);outline-offset:1px;}
   .bc-lb{font-size:10px;color:var(--faint);text-align:center;padding-top:5px;
     text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bc-legend{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--muted);}
+  .bc-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;}
+  .bc-note{font-size:12px;color:var(--faint);margin-top:6px;}
 
   /* ---------- Statistiques ---------- */
   .stats{display:flex;gap:0;margin-bottom:6px;}
@@ -709,6 +740,21 @@ const I18N = {
     "c.close": "Fermer", "c.cancel": "Annuler", "c.add": "Ajouter", "c.delete": "Supprimer",
     "c.today": "aujourd'hui", "c.date": "Date", "c.search": "Rechercher…", "c.all": "Tout",
     "c.none": "Aucun", "c.launch": "Lancer", "c.plan": "Planifier", "c.min": "min",
+    "c.back": "← Retour", "c.m": "m", "lib.all": "Tous",
+    "dash.chart.week": "Les 7 derniers jours",
+    "dash.chart.load": "Charge poussée à la salle, par semaine",
+    "dash.chart.cardio": "Cardio, par semaine",
+    "dash.metric.km": "Distance", "dash.metric.min": "Temps",
+    "dash.metric.elev": "D+", "dash.metric.n": "Sorties",
+    "dash.untimed": "{n} séance(s) sans durée enregistrée, non représentée(s)",
+    "dash.records": "Records", "dash.analysis": "Analyse",
+    "dash.records.none": "Aucun exercice dans cette catégorie",
+    "dash.lastsessions": "Dernières séances",
+    "dash.trend.tooshort": "Une seule séance enregistrée : pas encore de tendance.",
+    "dash.stalled.title": "Sans progression",
+    "dash.density": "Densité", "dash.gymtime": "Temps en salle", "dash.rpe": "RPE moyen",
+    "dash.efficiency": "Efficience", "dash.efficiency.u": "allure × FC",
+    "dash.density.hint": "Densité et temps en salle ne portent que sur les séances horodatées ; les séances antérieures sont exclues plutôt que comptées à zéro.",
     "c.sec": "s", "c.kg": "kg", "c.km": "km", "c.settings": "Réglages", "c.language": "Langue",
 
     "storage.warn": "Le stockage local est indisponible dans cet aperçu. Sur ton téléphone, une fois le fichier ouvert dans le navigateur, les données seront bien enregistrées.",
@@ -886,6 +932,21 @@ const I18N = {
     "c.close": "Close", "c.cancel": "Cancel", "c.add": "Add", "c.delete": "Delete",
     "c.today": "today", "c.date": "Date", "c.search": "Search…", "c.all": "All",
     "c.none": "None", "c.launch": "Start", "c.plan": "Plan", "c.min": "min",
+    "c.back": "← Back", "c.m": "m", "lib.all": "All",
+    "dash.chart.week": "The last 7 days",
+    "dash.chart.load": "Load pushed at the gym, per week",
+    "dash.chart.cardio": "Cardio, per week",
+    "dash.metric.km": "Distance", "dash.metric.min": "Time",
+    "dash.metric.elev": "Elevation", "dash.metric.n": "Outings",
+    "dash.untimed": "{n} session(s) with no recorded duration, not shown",
+    "dash.records": "Records", "dash.analysis": "Analysis",
+    "dash.records.none": "No exercise in this category",
+    "dash.lastsessions": "Recent sessions",
+    "dash.trend.tooshort": "Only one session recorded: no trend yet.",
+    "dash.stalled.title": "Not progressing",
+    "dash.density": "Density", "dash.gymtime": "Gym time", "dash.rpe": "Average RPE",
+    "dash.efficiency": "Efficiency", "dash.efficiency.u": "pace × HR",
+    "dash.density.hint": "Density and gym time cover timed sessions only; earlier sessions are excluded rather than counted as zero.",
     "c.sec": "s", "c.kg": "kg", "c.km": "km", "c.settings": "Settings", "c.language": "Language",
 
     "storage.warn": "Local storage is unavailable in this preview. Once the file is opened in your phone's browser, your data will be saved properly.",
@@ -1063,6 +1124,21 @@ const I18N = {
     "c.close": "Chiudi", "c.cancel": "Annulla", "c.add": "Aggiungi", "c.delete": "Elimina",
     "c.today": "oggi", "c.date": "Data", "c.search": "Cerca…", "c.all": "Tutto",
     "c.none": "Nessuno", "c.launch": "Avvia", "c.plan": "Pianifica", "c.min": "min",
+    "c.back": "← Indietro", "c.m": "m", "lib.all": "Tutti",
+    "dash.chart.week": "Gli ultimi 7 giorni",
+    "dash.chart.load": "Carico spinto in palestra, per settimana",
+    "dash.chart.cardio": "Cardio, per settimana",
+    "dash.metric.km": "Distanza", "dash.metric.min": "Tempo",
+    "dash.metric.elev": "Dislivello", "dash.metric.n": "Uscite",
+    "dash.untimed": "{n} sessione/i senza durata registrata, non rappresentata/e",
+    "dash.records": "Record", "dash.analysis": "Analisi",
+    "dash.records.none": "Nessun esercizio in questa categoria",
+    "dash.lastsessions": "Ultime sessioni",
+    "dash.trend.tooshort": "Una sola sessione registrata: nessuna tendenza per ora.",
+    "dash.stalled.title": "Senza progressi",
+    "dash.density": "Densità", "dash.gymtime": "Tempo in palestra", "dash.rpe": "RPE medio",
+    "dash.efficiency": "Efficienza", "dash.efficiency.u": "passo × FC",
+    "dash.density.hint": "Densità e tempo in palestra riguardano solo le sessioni con orario; quelle precedenti sono escluse invece di contare zero.",
     "c.sec": "s", "c.kg": "kg", "c.km": "km", "c.settings": "Impostazioni", "c.language": "Lingua",
 
     "storage.warn": "L'archiviazione locale non è disponibile in questa anteprima. Una volta aperto il file nel browser del telefono, i dati verranno salvati correttamente.",
@@ -1521,6 +1597,10 @@ function computeRecords() {
     }
     return {
       key: rec.key, label: rec.label, best: rec.best,
+      /* L'exercice lui-même, indispensable pour retrouver son matériel : sans lui,
+         `loadFactor` retombait silencieusement sur 1 et la mention « par haltère »
+         ne s'affichait jamais. */
+      ex: rec.ex,
       lastDate: series.length ? series[series.length - 1][0] : null,
       sessions: series.length, trend, delta, values,
     };
@@ -1863,7 +1943,13 @@ const ui = {
   sheet: null,          // { type:"library"|"plan"|"import", … }
   lib: { eq: null, mg: null, q: "", picked: [] },
   rest: null,           // { endsAt, total, handle, ei }
-  dash: { scale: "week", ex: null, rmW: 60, rmR: 5 },
+  dash: {
+    page: null,            // null = accueil ; "rm" | "records" | "analysis"
+    scale: "week", ex: null, rmW: 60, rmR: 5,
+    cardioMetric: "km",
+    recFilter: { eq: null, mg: null },
+    sel: null,             // barre sélectionnée : { id, i }
+  },
   pendingImport: null,
 };
 
@@ -1995,12 +2081,14 @@ function viewActive() {
   const editing = !!a.editingId;
   const elapsed = sessionMinutes(a) != null ? sessionMinutes(a) : elapsedMinutes(a);
 
+  const tags = exerciseTags(a.exercises);
   const exs = groupRuns(a.exercises).map(run => {
     const last = run[run.length - 1];
     const restSec = last.ex.rest == null ? S.settings.restDefault : last.ex.rest;
     const slot = ui.rest && ui.rest.ei === last.i ? `<div class="rest-here" data-restinline></div>` : "";
     const blocks = run.map((m, k) => exBlock(m.ex, m.i, {
-      tag: run.length > 1 ? "A" + (k + 1) : "",
+      tag: tags[m.i],
+      inSuperset: run.length > 1,
       total: a.exercises.length,
       showRest: m === last,
       restSec,
@@ -2064,17 +2152,27 @@ function groupRuns(list) {
   return runs;
 }
 
-/** Étiquette de supersérie par index d'exercice : « A1 », « A2 », « B1 »… Chaîne vide
-    pour un exercice isolé. Sert à l'export CSV, où la structure serait sinon perdue. */
-function supersetTags(list) {
+/** Étiquette d'ordre par index d'exercice. Un exercice isolé porte **son rang dans la
+    séance** ; les membres d'une supersérie portent la lettre de leur groupe et leur rang
+    dedans — « A1 », « A2 » pour la première supersérie, « B1 », « B2 » pour la deuxième.
+    Les rangs suivent la position réelle : une séance « 1, A1, A2, 4 » se lit dans l'ordre,
+    le 4 disant bien que l'exercice vient après le groupe.
+    Une seule source pour l'écran et pour l'export : ils affichaient des lettres
+    différentes tant que la vue en recalculait de son côté. */
+function exerciseTags(list) {
   const tags = [];
   let letter = 0;
   groupRuns(list || []).forEach(run => {
-    if (run.length < 2) { run.forEach(m => { tags[m.i] = ""; }); return; }
+    if (run.length < 2) { tags[run[0].i] = String(run[0].i + 1); return; }
     const L = String.fromCharCode(65 + (letter++ % 26));
     run.forEach((m, k) => { tags[m.i] = L + (k + 1); });
   });
   return tags;
+}
+/** Étiquettes de l'export CSV : seules les superséries y sont notées, une case vide
+    valant « exercice isolé » — mettre un rang dans cette colonne la rendrait ambiguë. */
+function supersetTags(list) {
+  return exerciseTags(list).map((tag, i) => (/^[A-Z]/.test(tag || "") ? tag : ""));
 }
 
 function exBlock(ex, ei, o) {
@@ -2082,7 +2180,7 @@ function exBlock(ex, ei, o) {
     <tr class="${s.done ? "row-done" : ""}">
       <td class="n">${si + 1}</td>
       <td>${stepper("reps", ei, si, s.reps, 1)}</td>
-      <td>${stepper("weight", ei, si, s.weight, 2.5)}</td>
+      <td>${stepper("weight", ei, si, s.weight, 1)}</td>
       <td style="width:44px"><button class="done-btn ${s.done ? "on" : ""}" data-done="${ei}:${si}">✓</button></td>
     </tr>`).join("");
   const done = ex.sets.filter(s => s.done).length;
@@ -2090,7 +2188,7 @@ function exBlock(ex, ei, o) {
   const cls = [
     "ex",
     ex.sets.length && done === ex.sets.length ? "ex-complete" : "",
-    o.tag ? "ex-in-sset" : "",
+    o.inSuperset ? "ex-in-sset" : "",
     o.resting ? "ex-resting" : "",
   ].filter(Boolean).join(" ");
   return `<div class="${cls}" data-exblock="${ei}">
@@ -2449,21 +2547,23 @@ function histCardio(h) {
 /* ---------- Vue : progrès ---------- */
 
 function viewProgress() {
-  const scale = ui.dash.scale;
-  const bk = buckets(scale, scale === "week" ? 8 : scale === "month" ? 6 : 3);
-  const cur = bk[bk.length - 1];
-  const sum = summaryFor(cur.from, cur.to);
-  const w = weekSummary(today());
+  if (ui.dash.page === "rm")       return dashBack(t("rm.title")) + rmCalculator();
+  if (ui.dash.page === "records")  return dashBack(t("dash.records")) + pageRecords();
+  if (ui.dash.page === "analysis") return dashBack(t("dash.analysis")) + pageAnalysis();
+  return pageDashboard();
+}
 
-  /* ---- Bandeau : la prochaine échéance et l'état de la semaine ---- */
-  const nextPlans = S.planned.slice()
-    .filter(p => p.date >= today())
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 2);
-  const planBlock = nextPlans.length
-    ? `<div class="eyebrow">${esc(t("dash.next"))}</div>${nextPlans.map(p => plannedRow(p)).join("")}`
-    : `<div class="eyebrow">${esc(t("dash.next"))}</div>
-       <div class="muted" style="padding:2px 0 14px">${esc(t("dash.next.none"))}</div>`;
+/** En-tête des sous-pages : un retour, et le titre de la page. */
+function dashBack(title) {
+  return `<button class="tpl-link on" data-dashback style="margin:0 0 10px">${esc(t("c.back"))}</button>
+    <div class="eyebrow">${esc(t("dash.eyebrow"))}</div>
+    <h2 style="margin-bottom:14px">${esc(title)}</h2>`;
+}
+
+/* ---------- Page d'accueil : trois graphiques, et le détail derrière des boutons ---------- */
+
+function pageDashboard() {
+  const w = weekSummary(today());
 
   const backupBlock = backupDue()
     ? `<div class="warn grey"><b>${esc(t("data.title"))}</b>${
@@ -2485,62 +2585,47 @@ function viewProgress() {
         <div class="u">${esc(t("c.km"))}${w.elevation ? ` · D+ ${Math.round(w.elevation)} m` : ""}</div></div>
       <div class="stat"><div class="k">${esc(t("prog.time"))}</div>
         <div class="v">${esc(fmtNum(Math.round(w.minutes)))}</div>
-        <div class="u">${esc(t("c.min"))}${w.intervalMin ? ` · ${Math.round(w.intervalMin)} ${esc(t("sub.interval").toLowerCase())}` : ""}</div></div>
+        <div class="u">${esc(t("c.min"))}</div></div>
     </div>
     ${acwr == null ? "" : `<div class="muted" style="font-size:12px;margin-top:8px">${
       esc(t("dash.acwr", { v: fmtNum(acwr, 2) }))}${acwr > 1.5 ? ` — ${esc(t("dash.acwr.high"))}` : ""}</div>`}`;
 
-  /* ---- Tendances sur la période choisie ---- */
-  const seg = ["week", "month", "year"].map(k =>
-    `<button data-dashscale="${k}" class="${scale === k ? "sel" : ""}">${esc(t("dash.scale." + k))}</button>`).join("");
-
-  const tonSeries = bk.map(b => summaryFor(b.from, b.to).tonnage);
-  const kmSeries = bk.map(b => summaryFor(b.from, b.to).km);
-  const labels = bk.map(b => b.label);
-  const trendBlock = `
-    <div class="eyebrow">${esc(t("dash.tonnage.trend"))}</div>
-    ${barChart(tonSeries, labels, "kg·rep")}
-    <div class="eyebrow" style="margin-top:20px">${esc(t("dash.km.trend"))}</div>
-    ${barChart(kmSeries, labels, t("c.km"))}`;
-
-  /* ---- Ventilation par groupe musculaire ---- */
-  const byMg = tonnageByMuscle(cur.from, cur.to);
-  const mgTotal = Object.values(byMg).reduce((a, b) => a + b, 0);
-  const mgRows = MUSCLES.concat(["other"]).filter(k => byMg[k]).map(k => {
-    const pct = mgTotal ? byMg[k] / mgTotal * 100 : 0;
-    return `<div class="rec">
-      <div class="rn"><div class="t">${esc(k === "other" ? t("dash.mg.other") : t("mg." + k))}</div>
-        <div class="ex-prog-bar" style="margin-top:6px"><span style="width:${pct.toFixed(0)}%"></span></div></div>
-      <div class="rv"><div class="t">${esc(fmtNum(Math.round(byMg[k])))}</div>
-        <div class="s">${pct.toFixed(0)} %</div></div>
-    </div>`;
-  }).join("");
-  const pp = pushPull(cur.from, cur.to);
-  const mgBlock = mgTotal
-    ? `<div class="eyebrow">${esc(t("dash.mg.title"))}</div>
-       <div class="card">${mgRows}</div>
-       ${pp.ratio == null ? "" : `<div class="muted" style="font-size:12px;margin-top:-4px">${
-         esc(t("dash.pushpull", { v: fmtNum(pp.ratio, 2) }))} — ${esc(t("dash.pushpull.hint"))}</div>`}`
+  const nextPlans = S.planned.slice()
+    .filter(p => p.date >= today())
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 2);
+  const planBlock = nextPlans.length
+    ? `<div class="eyebrow">${esc(t("dash.next"))}</div>${nextPlans.map(p => plannedRow(p)).join("")}`
     : "";
 
-  /* ---- Cardio : les allures ne se mélangent pas ---- */
-  const cs = cardioSplit(cur.from, cur.to);
-  const cardioLine = (key, st) => st.n
-    ? `<div class="rec"><div class="rn">
-         <div class="t">${esc(t("dash.cardio." + key))}</div>
-         <div class="s">${st.n} ${esc(t("dash.outings"))} · ${esc(fmtNum(st.km, 1))} ${esc(t("c.km"))} · ${Math.round(st.minutes)} ${esc(t("c.min"))}</div>
-       </div><div class="rv">
-         <div class="t">${st.pace == null ? "—" : esc(fmtClock(Math.round(st.pace * 60)))}</div>
-         <div class="s">${st.hr == null ? esc(t("dash.nohr")) : Math.round(st.hr) + " bpm"}</div>
-       </div></div>`
-    : "";
-  const cardioBlock = cs.easy.n + cs.hard.n
-    ? `<div class="eyebrow">${esc(t("dash.cardio.title"))}</div>
-       <div class="card">${cardioLine("easy", cs.easy)}${cardioLine("hard", cs.hard)}</div>
-       <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("dash.cardio.hint"))}</div>`
-    : "";
+  /* -- 1. Les sept derniers jours, salle et cardio empilés en minutes -- */
+  const days = dailyTraining(7);
+  const untimed = days.reduce((a, d) => a + d.untimed, 0);
+  const chartWeek = barChart("week", days.map(d => d.label), [
+    { key: "strength", color: "var(--chart-strength)", label: t("prog.strengthsessions"), values: days.map(d => d.strength) },
+    { key: "cardio",   color: "var(--chart-cardio)",   label: t("prog.cardiosessions"),   values: days.map(d => d.cardio) },
+  ], {
+    unit: t("c.min"),
+    note: untimed ? t("dash.untimed", { n: untimed }) : "",
+  });
 
-  /* ---- Poids de corps et force relative ---- */
+  /* -- 2. La charge poussée à la salle, sept semaines -- */
+  const tons = weeklyTonnage(7);
+  const chartTonnage = barChart("tonnage", tons.map(b => b.label), [
+    { key: "t", color: "var(--chart-strength)", label: t("prog.tonnage"), values: tons.map(b => b.value) },
+  ], { unit: "kg·rep" });
+
+  /* -- 3. Le cardio, sept semaines, la mesure au choix -- */
+  const metric = ui.dash.cardioMetric;
+  const cm = CARDIO_METRICS[metric] || CARDIO_METRICS.km;
+  const cardio = weeklyCardio(7, metric);
+  const metricSeg = Object.keys(CARDIO_METRICS).map(k =>
+    `<button data-cardiometric="${k}" class="${metric === k ? "sel" : ""}">${esc(t("dash.metric." + k))}</button>`).join("");
+  const chartCardio = barChart("cardio", cardio.map(b => b.label), [
+    { key: "c", color: "var(--chart-cardio)", label: t("dash.metric." + metric), values: cardio.map(b => b.value) },
+  ], { unit: cm.unit ? t(cm.unit) : "", digits: cm.digits });
+
+  /* -- Poids de corps : une saisie quotidienne, elle reste sur l'accueil -- */
   const bw = bodyweightSeries();
   const lastBw = bw.length ? bw[bw.length - 1] : null;
   const monthAgo = addDays(today(), -30);
@@ -2564,79 +2649,176 @@ function viewProgress() {
       </div>
     </div>`;
 
-  /* ---- Records, courbe par exercice, stagnations ---- */
-  const records = computeRecords();
-  const pick = records.find(r => r.key === ui.dash.ex) || records[0];
-  const exSelect = records.length > 1
-    ? `<select data-dashex class="cfield" style="width:100%;margin-bottom:10px">${
-        records.map(r => `<option value="${esc(r.key)}" ${pick && r.key === pick.key ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>`
-    : "";
-  const exCurve = pick && pick.values.length > 1
-    ? `${exSelect}<div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:baseline">
-          <div class="t" style="font-weight:600">${esc(pick.label)}</div>
-          <div class="muted" style="font-size:11px">${esc(tp("dash.overN", pick.values.length))}</div>
-        </div>
-        ${sparkline(pick.values, 320, 64)}
-        <div class="muted" style="font-size:12px">${esc(t("prog.e1rm"))} — Epley${
-          isDumbbell(pick.ex) ? ` · ${esc(t("dash.perdumbbell"))}` : ""}</div>
-        ${lastBw ? `<div class="muted" style="font-size:12px">${esc(t("dash.relative", {
-          v: fmtNum(pick.best.e1rm / lastBw.value, 2) }))}</div>` : ""}
-      </div>`
-    : exSelect;
-
-  const stalled = stalledExercises(3);
-  const stalledBlock = stalled.length
-    ? `<div class="muted" style="font-size:12px;margin-top:-4px">${
-        esc(t("dash.stalled", { n: stalled.length }))} : ${esc(stalled.slice(0, 4).map(r => r.label).join(", "))}</div>`
-    : "";
-
-  const recBlock = records.length
-    ? `<div class="card">${records.map(r => {
-        const cls = r.trend === "up" ? "up" : r.trend === "down" ? "down" : "flat";
-        const arrow = r.trend === "up" ? "▲" : r.trend === "down" ? "▼" : r.trend === "flat" ? "▬" : "★";
-        const trendLabel = r.trend === "new" ? t("prog.trend.new") : t("prog.trend." + r.trend);
-        return `<div class="rec">
-          <div class="rn">
-            <div class="t">${esc(r.label)}</div>
-            <div class="s">${esc(t("prog.best"))} ${r.best.reps}×${esc(fmtNum(r.best.weight, r.best.weight % 1 ? 1 : 0))} ${esc(t("c.kg"))} · ${esc(fmtDateShort(r.best.date))}</div>
-          </div>
-          <div class="rv">
-            <div class="t">${esc(fmtNum(r.best.e1rm, 1))} ${esc(t("c.kg"))}</div>
-            <div class="s ${cls}">${arrow} ${esc(trendLabel)}</div>
-          </div>
-        </div>`;
-      }).join("")}</div>
-      <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("prog.e1rm"))} — Epley</div>
-      ${stalledBlock}`
-    : `<div class="muted" style="padding:8px 0 16px">${esc(t("prog.records.empty"))}</div>`;
-
   return `
     <div class="eyebrow">${esc(t("dash.eyebrow"))}</div>
     <h2 style="margin-bottom:4px">${esc(t("prog.week"))}</h2>
     <div class="sub">${esc(fmtDateShort(w.from))} → ${esc(fmtDateShort(w.to))}</div>
     ${backupBlock}
     ${weekStats}
+    ${planBlock ? `<div class="divider"></div>${planBlock}` : ""}
     <div class="divider"></div>
-    ${planBlock}
+    <div class="eyebrow">${esc(t("dash.chart.week"))}</div>
+    ${chartWeek}
     <div class="divider"></div>
-    <div class="eyebrow">${esc(t("dash.trends"))}</div>
-    <div class="seg" data-segfield="dashscale" style="margin-bottom:14px">${seg}</div>
-    ${trendBlock}
+    <div class="eyebrow">${esc(t("dash.chart.load"))}</div>
+    ${chartTonnage}
     <div class="divider"></div>
-    ${mgBlock}
-    ${mgBlock ? `<div class="divider"></div>` : ""}
-    ${cardioBlock}
-    ${cardioBlock ? `<div class="divider"></div>` : ""}
-    ${bwBlock}
+    <div class="eyebrow">${esc(t("dash.chart.cardio"))}</div>
+    <div class="seg" style="margin-bottom:12px">${metricSeg}</div>
+    ${chartCardio}
     <div class="divider"></div>
-    <div class="eyebrow">${esc(t("dash.percurve"))}</div>
-    ${exCurve}
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn" data-dashpage="records">${esc(t("dash.records"))}</button>
+      <button class="btn" data-dashpage="rm">${esc(t("rm.title"))}</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" data-dashpage="analysis">${esc(t("dash.analysis"))}</button>
+    </div>
     <div class="divider"></div>
-    <div class="eyebrow">${esc(t("prog.records.title"))}</div>
-    ${recBlock}
+    ${bwBlock}`;
+}
+
+/* ---------- Sous-page : records et tendance par exercice ---------- */
+
+function pageRecords() {
+  const records = computeRecords();
+  if (!records.length) return `<div class="muted">${esc(t("prog.records.empty"))}</div>`;
+
+  /* Les filtres ne proposent que des catégories réellement présentes dans l'historique :
+     offrir « Kettlebell » à qui n'en a jamais fait mènerait à une liste vide. */
+  const libOf = r => (r.ex && r.ex.libId ? LIB_BY_ID[r.ex.libId] : null);
+  const eqs = [...new Set(records.map(r => (libOf(r) || {}).eq).filter(Boolean))];
+  const mgs = MUSCLES.filter(m => records.some(r => (libOf(r) || {}).mg === m));
+  const f = ui.dash.recFilter;
+
+  const chips = (list, kind, keyPrefix) => list.map(k =>
+    `<button class="chip ${f[kind] === k ? "on" : ""}" data-recfilter="${kind}:${k}">${esc(t(keyPrefix + k))}</button>`).join("");
+  const carousel = `
+    <div class="wpick" style="position:static;height:auto;margin-bottom:8px;gap:8px;padding-bottom:2px">
+      <button class="chip ${!f.eq && !f.mg ? "on" : ""}" data-recfilter="clear:all">${esc(t("lib.all"))}</button>
+      ${chips(mgs, "mg", "mg.")}
+      ${chips(eqs, "eq", "eq.")}
+    </div>`;
+
+  const shown = records.filter(r => {
+    const lib = libOf(r);
+    if (f.mg && (!lib || lib.mg !== f.mg)) return false;
+    if (f.eq && (!lib || lib.eq !== f.eq)) return false;
+    return true;
+  });
+
+  const pick = shown.find(r => r.key === ui.dash.ex) || shown[0];
+  const list = shown.map(r => `<button class="pick ${pick && r.key === pick.key ? "sel" : ""}" data-recex="${esc(r.key)}">
+      <div class="t">${esc(r.label)}</div>
+      <div class="s">${esc(fmtNum(r.best.e1rm, 1))} ${esc(t("c.kg"))} · ${esc(tp("dash.overN", r.sessions))}</div>
+    </button>`).join("");
+
+  if (!pick) {
+    return carousel + `<div class="muted" style="padding:8px 0">${esc(t("dash.records.none"))}</div>`;
+  }
+
+  const sessions = exerciseSessions(pick.key);
+  /* Une seule séance ne fait pas une tendance : une barre unique remplirait toute la
+     largeur et suggérerait une progression qui n'existe pas encore. */
+  const recent = sessions.slice(0, 8).reverse();
+  const chart = recent.length > 1
+    ? barChart("rec", recent.map(x => fmtDateShort(x.date)), [
+        { key: "e", color: "var(--chart-strength)", label: t("prog.e1rm"),
+          values: recent.map(x => x.e1rm) },
+      ], { unit: t("c.kg"), digits: 1 })
+    : `<div class="muted" style="font-size:13px;margin-bottom:10px">${esc(t("dash.trend.tooshort"))}</div>`;
+
+  /* Tableau des dernières séances, de la plus récente à la plus ancienne. */
+  const rows = sessions.slice(0, 12).map(x => `<div class="rec">
+      <div class="rn">
+        <div class="t">${esc(fmtDateShort(x.date))}</div>
+        <div class="s">${esc(x.sets.map(st => `${st.reps}×${fmtNum(st.weight, st.weight % 1 ? 1 : 0)}`).join("  ·  "))}</div>
+      </div>
+      <div class="rv">
+        <div class="t">${esc(fmtNum(x.e1rm, 1))} ${esc(t("c.kg"))}</div>
+        <div class="s">${esc(fmtNum(Math.round(x.volume)))} kg·rep</div>
+      </div>
+    </div>`).join("");
+
+  return `${carousel}
+    ${list}
     <div class="divider"></div>
-    ${rmCalculator()}`;
+    <div class="eyebrow">${esc(pick.label)}</div>
+    <h2 style="margin-bottom:4px">${esc(fmtNum(pick.best.e1rm, 1))} ${esc(t("c.kg"))}</h2>
+    <div class="sub">${esc(t("prog.best"))} ${pick.best.reps}×${esc(fmtNum(pick.best.weight, pick.best.weight % 1 ? 1 : 0))} ${esc(t("c.kg"))} · ${esc(fmtDateShort(pick.best.date))}${
+      isDumbbell(pick.ex) ? ` · ${esc(t("dash.perdumbbell"))}` : ""}</div>
+    ${chart}
+    <div class="muted" style="font-size:12px;margin-bottom:10px">${esc(t("prog.e1rm"))} — Epley</div>
+    <div class="eyebrow">${esc(t("dash.lastsessions"))}</div>
+    <div class="card">${rows}</div>`;
+}
+
+/* ---------- Sous-page : analyse ---------- */
+
+function pageAnalysis() {
+  const scale = ui.dash.scale;
+  const bk = buckets(scale, scale === "week" ? 8 : scale === "month" ? 6 : 3);
+  const cur = bk[bk.length - 1];
+  const seg = ["week", "month", "year"].map(k =>
+    `<button data-dashscale="${k}" class="${scale === k ? "sel" : ""}">${esc(t("dash.scale." + k))}</button>`).join("");
+
+  const sum = summaryFor(cur.from, cur.to);
+  const byMg = tonnageByMuscle(cur.from, cur.to);
+  const mgTotal = Object.values(byMg).reduce((a, b) => a + b, 0);
+  const mgRows = MUSCLES.concat(["other"]).filter(k => byMg[k]).map(k => {
+    const pct = mgTotal ? byMg[k] / mgTotal * 100 : 0;
+    return `<div class="rec">
+      <div class="rn"><div class="t">${esc(k === "other" ? t("dash.mg.other") : t("mg." + k))}</div>
+        <div class="ex-prog-bar" style="margin-top:6px"><span style="width:${pct.toFixed(0)}%"></span></div></div>
+      <div class="rv"><div class="t">${esc(fmtNum(Math.round(byMg[k])))}</div>
+        <div class="s">${pct.toFixed(0)} %</div></div>
+    </div>`;
+  }).join("");
+  const pp = pushPull(cur.from, cur.to);
+
+  const cs = cardioSplit(cur.from, cur.to);
+  const cardioLine = (key, st) => st.n
+    ? `<div class="rec"><div class="rn">
+         <div class="t">${esc(t("dash.cardio." + key))}</div>
+         <div class="s">${st.n} ${esc(t("dash.outings"))} · ${esc(fmtNum(st.km, 1))} ${esc(t("c.km"))} · ${Math.round(st.minutes)} ${esc(t("c.min"))}</div>
+       </div><div class="rv">
+         <div class="t">${st.pace == null ? "—" : esc(fmtClock(Math.round(st.pace * 60)))}</div>
+         <div class="s">${st.hr == null ? esc(t("dash.nohr")) : Math.round(st.hr) + " bpm"}</div>
+       </div></div>`
+    : "";
+
+  const stalled = stalledExercises(3);
+
+  return `
+    <div class="seg" style="margin-bottom:14px">${seg}</div>
+    <div class="stats">
+      <div class="stat"><div class="k">${esc(t("dash.density"))}</div>
+        <div class="v">${sum.density == null ? "—" : esc(fmtNum(sum.density, 0))}</div>
+        <div class="u">kg·rep / ${esc(t("c.min"))}</div></div>
+      <div class="stat"><div class="k">${esc(t("dash.gymtime"))}</div>
+        <div class="v">${esc(fmtNum(Math.round(sum.strengthMinutes)))}</div>
+        <div class="u">${esc(t("c.min"))}${sum.timedSessions ? ` · ${sum.timedSessions}/${sum.strength}` : ""}</div></div>
+      <div class="stat"><div class="k">${esc(t("dash.rpe"))}</div>
+        <div class="v">${sum.rpe == null ? "—" : esc(fmtNum(sum.rpe, 1))}</div>
+        <div class="u">/ 10</div></div>
+      <div class="stat"><div class="k">${esc(t("dash.efficiency"))}</div>
+        <div class="v">${cs.easy.efficiency == null ? "—" : esc(fmtNum(cs.easy.efficiency, 0))}</div>
+        <div class="u">${esc(t("dash.efficiency.u"))}</div></div>
+    </div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${esc(t("dash.density.hint"))}</div>
+    ${mgTotal ? `<div class="divider"></div>
+      <div class="eyebrow">${esc(t("dash.mg.title"))}</div>
+      <div class="card">${mgRows}</div>
+      ${pp.ratio == null ? "" : `<div class="muted" style="font-size:12px;margin-top:-4px">${
+        esc(t("dash.pushpull", { v: fmtNum(pp.ratio, 2) }))} — ${esc(t("dash.pushpull.hint"))}</div>`}` : ""}
+    ${cs.easy.n + cs.hard.n ? `<div class="divider"></div>
+      <div class="eyebrow">${esc(t("dash.cardio.title"))}</div>
+      <div class="card">${cardioLine("easy", cs.easy)}${cardioLine("hard", cs.hard)}</div>
+      <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("dash.cardio.hint"))}</div>` : ""}
+    ${stalled.length ? `<div class="divider"></div>
+      <div class="eyebrow">${esc(t("dash.stalled.title"))}</div>
+      <div class="muted" style="font-size:13px">${esc(t("dash.stalled", { n: stalled.length }))} : ${
+        esc(stalled.slice(0, 6).map(r => r.label).join(", "))}</div>` : ""}`;
 }
 
 /** Calculateur de 1RM : une charge, un nombre de répétitions, sept formules, et la
@@ -2679,19 +2861,56 @@ function rmCalculator() {
     <div class="muted" style="font-size:12px;margin-top:-4px">${esc(t("rm.tracking"))}</div>`;
 }
 
-/** Histogramme sans dépendance : une barre par seau, étiquettes dessous. */
-function barChart(values, labels, unit) {
-  if (!values.length) return "";
-  const max = Math.max(...values, 1);
-  const bars = values.map((v, i) => {
-    const pct = Math.max(v > 0 ? 3 : 0, v / max * 100);
-    return `<div class="bc-col" title="${esc(fmtNum(Math.round(v)))} ${esc(unit || "")}">
-      <div class="bc-bar"><span style="height:${pct.toFixed(1)}%"></span></div>
-      <div class="bc-lb">${esc(labels[i] || "")}</div>
-    </div>`;
+/** Histogramme sans dépendance, empilable.
+    `series` : [{ key, color, label, values[] }] — un empilement par colonne.
+    Aucune valeur n'est écrite sur les barres : avec sept colonnes ce serait sept nombres
+    à lire pour rien. On touche une barre, et le détail s'affiche en tête du graphique —
+    plus praticable au doigt qu'un survol, qui n'existe pas sur un téléphone.
+    `id` distingue les graphiques entre eux, la sélection étant mémorisée par graphique. */
+function barChart(id, labels, series, opts) {
+  const o = opts || {};
+  if (!labels.length) return "";
+  const totals = labels.map((_, i) => series.reduce((a, se) => a + (se.values[i] || 0), 0));
+  const max = Math.max(...totals, o.min || 1);
+  const sel = ui.dash.sel && ui.dash.sel.id === id ? ui.dash.sel.i : null;
+
+  const cols = labels.map((lb, i) => {
+    /* Empilé de haut en bas : la dernière série dessinée touche la ligne de base. */
+    const segs = series.slice().reverse().map(se => {
+      const v = se.values[i] || 0;
+      if (v <= 0) return "";
+      return `<span class="bc-seg" style="height:${(v / max * 100).toFixed(2)}%;background:${se.color}"></span>`;
+    }).join("");
+    const tip = series.map(se => `${se.label} ${fmtNum(se.values[i] || 0, o.digits || 0)}`).join(" · ");
+    return `<button type="button" class="bc-col ${sel === i ? "on" : ""}" data-bar="${id}:${i}"
+      title="${esc(lb)} — ${esc(tip)}">
+      <div class="bc-stack">${segs}</div>
+      <div class="bc-lb">${esc(lb)}</div>
+    </button>`;
   }).join("");
-  return `<div class="bc"><div class="bc-max">${esc(fmtNum(Math.round(max)))} ${esc(unit || "")}</div>
-    <div class="bc-cols">${bars}</div></div>`;
+
+  const readout = sel == null
+    ? ""
+    : `${esc(labels[sel])} · ` + series.map(se =>
+        `${esc(se.label)} ${esc(fmtNum(se.values[sel] || 0, o.digits || 0))}`).join(" · ")
+      + (o.unit ? ` ${esc(o.unit)}` : "");
+
+  /* Une seule série : le titre la nomme déjà, pas de légende. Deux ou plus : légende
+     systématique, l'identité ne doit jamais tenir à la seule couleur. */
+  const legend = series.length > 1
+    ? `<div class="bc-legend">${series.map(se =>
+        `<span><i style="background:${se.color}"></i>${esc(se.label)}</span>`).join("")}</div>`
+    : "";
+
+  return `<div class="bc">
+    <div class="bc-head">
+      <span class="bc-max">${esc(fmtNum(max, o.digits || 0))} ${esc(o.unit || "")}</span>
+      <span class="bc-read">${readout}</span>
+    </div>
+    <div class="bc-cols">${cols}</div>
+    ${legend}
+    ${o.note ? `<div class="bc-note">${esc(o.note)}</div>` : ""}
+  </div>`;
 }
 
 /* ---------- Vue : modèles ---------- */
@@ -3398,6 +3617,147 @@ function moveInArray(arr, i, dir) {
   return true;
 }
 
+/* Plage du carrousel : trente kilos au-dessus de la charge courante, et au moins
+   cinquante. Mais un modèle propose souvent 0 kg : s'arrêter à cinquante empêcherait
+   d'atteindre sa charge habituelle sans repasser par le clavier. On monte donc aussi
+   au-dessus du plus lourd jamais soulevé sur cet exercice. */
+const WPICK_HEADROOM = 30, WPICK_FLOOR = 50;
+
+/** Borne haute du carrousel : au-dessus de la charge affichée **et** au-dessus du plus
+    lourd déjà soulevé sur cet exercice, jamais sous le plancher. */
+function pickerTop(current, heaviest) {
+  return Math.max(
+    Math.ceil(current || 0) + WPICK_HEADROOM,
+    Math.ceil(heaviest || 0) + WPICK_HEADROOM,
+    WPICK_FLOOR);
+}
+
+/* ---------- Séries des trois graphiques du tableau de bord ---------- */
+
+/** Un point par jour sur les `days` derniers jours, du plus ancien au plus récent.
+    Salle et cardio sont exprimés dans la **même unité, la minute** : c'est ce qui rend
+    l'empilement honnête — additionner des kg·rép et des kilomètres ne voudrait rien dire.
+    `untimed` compte les séances de musculation d'avant l'horodatage : elles n'entrent pas
+    dans la barre, et sont signalées sous le graphique plutôt que comptées pour zéro. */
+function dailyTraining(days) {
+  const out = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const date = addDays(today(), -i);
+    const day = S.history.filter(h => h.date === date);
+    let strength = 0, cardio = 0, untimed = 0;
+    day.forEach(h => {
+      if (h.kind === "cardio") { cardio += cardioMinutes(h) || 0; return; }
+      const m = sessionMinutes(h);
+      if (m == null) untimed++; else strength += m;
+    });
+    out.push({
+      date, strength, cardio, untimed,
+      label: parseISO(date).toLocaleDateString(locale(), { weekday: "narrow" }),
+    });
+  }
+  return out;
+}
+
+/** Tonnage hebdomadaire sur les `weeks` dernières semaines, du plus ancien au plus récent. */
+function weeklyTonnage(weeks) {
+  return buckets("week", weeks).map(b => ({ label: b.label, value: summaryFor(b.from, b.to).tonnage }));
+}
+
+/** Une mesure cardio au choix, par semaine. Chaque mesure a son unité : elles ne
+    partagent jamais le même axe, on bascule de l'une à l'autre. */
+const CARDIO_METRICS = {
+  km:   { unit: "c.km",  digits: 1, pick: s => s.km },
+  min:  { unit: "c.min", digits: 0, pick: s => s.minutes },
+  elev: { unit: "c.m",   digits: 0, pick: s => s.elevation },
+  n:    { unit: "",      digits: 0, pick: s => s.cardio },
+};
+function weeklyCardio(weeks, metric) {
+  const m = CARDIO_METRICS[metric] || CARDIO_METRICS.km;
+  return buckets("week", weeks).map(b => ({ label: b.label, value: m.pick(summaryFor(b.from, b.to)) }));
+}
+
+/** Séances d'un exercice donné, de la plus récente à la plus ancienne. */
+function exerciseSessions(key, limit) {
+  const out = [];
+  strengthEntries().forEach(h => h.exercises.forEach(e => {
+    if (exKey(e) !== key) return;
+    const done = e.sets.filter(st => st.done && st.reps > 0);
+    const sets = done.length ? done : e.sets;
+    if (!sets.length) return;
+    const best = sets.reduce((a, st) => (epley(st.weight, st.reps) > epley(a.weight, a.reps) ? st : a), sets[0]);
+    out.push({
+      date: h.date, name: h.name, sets,
+      done: done.length, planned: e.sets.length,
+      best, e1rm: epley(best.weight, best.reps),
+      volume: sets.reduce((a, st) => a + (st.reps || 0) * (st.weight || 0) * loadFactor(e), 0),
+    });
+  }));
+  out.sort((a, b) => b.date.localeCompare(a.date));
+  return limit ? out.slice(0, limit) : out;
+}
+
+/** Charge la plus lourde déjà enregistrée sur cet exercice, séries validées ou non —
+    une série saisie puis non cochée reste une intention de charge. */
+function heaviestEver(ex) {
+  const key = exKey(ex);
+  let best = 0;
+  strengthEntries().forEach(h => h.exercises.forEach(e => {
+    if (exKey(e) !== key) return;
+    e.sets.forEach(st => { if ((st.weight || 0) > best) best = st.weight; });
+  }));
+  return best;
+}
+
+function closeWeightPicker() {
+  document.querySelectorAll(".wpick-row").forEach(r => r.remove());
+}
+
+/** Carrousel horizontal de charges, inséré sous la ligne de série. Construit à la
+    demande plutôt que rendu pour chaque série : une séance de quatorze séries porterait
+    sinon deux mille boutons invisibles. */
+function openWeightPicker(stepperEl, ei, si) {
+  closeWeightPicker();
+  const row = stepperEl.closest("tr");
+  if (!row) return;
+  const inp = stepperEl.querySelector("input");
+  const cur = round(numFR(inp.value) || 0);
+  const ex = S.active && S.active.exercises[ei];
+  const top = pickerTop(cur, ex ? heaviestEver(ex) : 0);
+
+  const wrap = document.createElement("div");
+  wrap.className = "wpick";
+  let html = "";
+  for (let v = 0; v <= top; v++) {
+    html += `<button type="button" data-wv="${v}"${v === Math.round(cur) ? ' class="on"' : ""}>${v}</button>`;
+  }
+  wrap.innerHTML = html;
+
+  const tr = document.createElement("tr");
+  tr.className = "wpick-row";
+  const td = document.createElement("td");
+  td.colSpan = 4;
+  td.appendChild(wrap);
+  tr.appendChild(td);
+  row.after(tr);
+
+  /* Centrage sur la valeur courante. Répété au tour de rendu suivant : au moment de
+     l'insertion, la largeur de la bande n'est pas toujours connue, et le carrousel
+     restait alors calé sur zéro. */
+  const active = wrap.querySelector(".on");
+  const centre = () => {
+    if (!active || !wrap.isConnected) return;
+    wrap.scrollLeft = active.offsetLeft - wrap.clientWidth / 2 + active.offsetWidth / 2;
+  };
+  centre();
+  requestAnimationFrame(centre);
+
+  wrap.querySelectorAll("[data-wv]").forEach(b => b.onclick = () => {
+    commitSet(ei, si, "weight", Number(b.dataset.wv));
+    inp.blur();            // referme le clavier : le choix est fait
+    closeWeightPicker();
+  });
+}
+
 function commitSet(ei, si, field, val) {
   S.active.exercises[ei].sets[si][field] = val;
   DB.commit("active");
@@ -3454,6 +3814,11 @@ function bind() {
       commitSet(ei, si, field, round((parseFloat(inp.value) || 0) + step));
     };
     inp.onchange = () => commitSet(ei, si, field, round(numFR(inp.value) || 0));
+    /* Le pas est au kilo : atteindre 80 depuis 60 ferait vingt appuis. Toucher le
+       chiffre déplie un carrousel crénelé au kilo, centré sur la valeur courante.
+       On ouvre à la prise de focus et **sans re-rendu** — un `render()` ici détruirait
+       le champ et refermerait le clavier, donc la saisie au clavier reste possible. */
+    if (field === "weight") inp.onfocus = () => openWeightPicker(st, ei, si);
   });
   app.querySelectorAll("[data-done]").forEach(b => b.onclick = () => {
     const [ei, si] = b.dataset.done.split(":").map(Number);
@@ -3669,6 +4034,41 @@ function bindTemplates(app) {
   /* -- Tableau de bord -- */
   app.querySelectorAll("[data-dashscale]").forEach(b => b.onclick = () => {
     ui.dash.scale = b.dataset.dashscale; render();
+  });
+  app.querySelectorAll("[data-dashpage]").forEach(b => b.onclick = () => {
+    ui.dash.page = b.dataset.dashpage;
+    ui.dash.sel = null;
+    window.scrollTo(0, 0);
+    render();
+  });
+  const dashback = app.querySelector("[data-dashback]");
+  if (dashback) dashback.onclick = () => {
+    ui.dash.page = null; ui.dash.sel = null; window.scrollTo(0, 0); render();
+  };
+  app.querySelectorAll("[data-cardiometric]").forEach(b => b.onclick = () => {
+    ui.dash.cardioMetric = b.dataset.cardiometric;
+    ui.dash.sel = null;
+    render();
+  });
+  /* Toucher une barre affiche son détail en tête du graphique ; la retoucher l'efface. */
+  app.querySelectorAll("[data-bar]").forEach(b => b.onclick = () => {
+    const [id, i] = b.dataset.bar.split(":");
+    const cur = ui.dash.sel;
+    ui.dash.sel = cur && cur.id === id && cur.i === +i ? null : { id, i: +i };
+    render();
+  });
+  app.querySelectorAll("[data-recfilter]").forEach(b => b.onclick = () => {
+    const [kind, val] = b.dataset.recfilter.split(":");
+    if (kind === "clear") ui.dash.recFilter = { eq: null, mg: null };
+    /* Les deux familles s'excluent : filtrer par muscle *et* par matériel ne laisserait
+       souvent qu'un exercice, et le carrousel deviendrait illisible. */
+    else if (kind === "mg") ui.dash.recFilter = { mg: ui.dash.recFilter.mg === val ? null : val, eq: null };
+    else ui.dash.recFilter = { eq: ui.dash.recFilter.eq === val ? null : val, mg: null };
+    ui.dash.ex = null;
+    render();
+  });
+  app.querySelectorAll("[data-recex]").forEach(b => b.onclick = () => {
+    ui.dash.ex = b.dataset.recex; ui.dash.sel = null; render();
   });
   const dashex = app.querySelector("[data-dashex]");
   if (dashex) dashex.onchange = () => { ui.dash.ex = dashex.value; render(); };
@@ -4361,8 +4761,27 @@ function atlasSelfTest() {
   linked[1].linkNext = true;          // 1 seul, puis 2+3 liés, puis 4
   eq("groupRuns : 4 exercices dont deux liés = 3 groupes",
     groupRuns(linked).map(r => r.length), [1, 2, 1]);
-  eq("supersetTags : seul le groupe lié est étiqueté",
+  eq("supersetTags : seul le groupe lié est étiqueté, l'export ne numérote pas les isolés",
     supersetTags(linked), ["", "A1", "A2", ""]);
+  eq("exerciseTags : les isolés portent leur rang, le groupe sa lettre",
+    exerciseTags(linked), ["1", "A1", "A2", "4"]);
+  eq("exerciseTags : deux superséries reçoivent deux lettres différentes",
+    (() => {
+      const l = [{ sets: [] }, { sets: [] }, { sets: [] }, { sets: [] }, { sets: [] }];
+      l[0].linkNext = true;   // A1 A2
+      l[2].linkNext = true;   // B1 B2
+      return exerciseTags(l);
+    })(), ["A1", "A2", "B1", "B2", "5"]);
+  eq("exerciseTags : sans aucune liaison, ce sont des rangs simples",
+    exerciseTags([{ sets: [] }, { sets: [] }, { sets: [] }]), ["1", "2", "3"]);
+
+  /* -- Carrousel de charges -- */
+  eq("pickerTop : série à 0 kg mais 80 kg en historique, le carrousel monte à 110",
+    pickerTop(0, 80), 110);
+  eq("pickerTop : série à 60 kg sans historique = 90", pickerTop(60, 0), 90);
+  eq("pickerTop : débutant à 0 partout, on garde le plancher", pickerTop(0, 0), 50);
+  eq("pickerTop : c'est la charge affichée qui commande quand elle dépasse l'historique",
+    pickerTop(100, 80), 130);
   const allLinked = ex(2);
   allLinked[0].linkNext = true;
   eq("groupRuns : linkNext sur le dernier exercice ne déborde pas",
