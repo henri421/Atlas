@@ -73,7 +73,12 @@ giorno stesso; avviarla ne cambia lo stato da pianificata a svolta.
 - **1RM del calcolatore** — sette formule a scelta, o la loro media. Il monitoraggio nel
   tempo resta su Epley qualunque sia la formula mostrata: cambiarla in corsa deformerebbe
   la tendenza.
-- **Passo** — durata divisa per distanza, in min/km.
+- **Passo** — durata divisa per distanza, in min/km. In una seduta descritta blocco per
+  blocco, **i recuperi sono esclusi**: il passo è quello di lavoro.
+- **Svolgimento di un'uscita** — campo `intervals`, un blocco per ripetizione (`distance`
+  in km, `duration` e `recovery` in minuti, in numeri). Sei blocchi da 0,4 km descrivono un
+  6 × 400 m; un'uscita continua sta in un blocco. Quando c'è, lo svolgimento prevale sulla
+  distanza e sulla durata totali.
 - **Durata di una sessione di pesi** — misurata automaticamente tra l'avvio e il salvataggio,
   correggibile prima di confermare. Le sessioni registrate prima del 2026-08-07 non hanno
   orari: la loro durata resta sconosciuta e vengono escluse dalle medie invece di contare
@@ -219,7 +224,7 @@ all'`id` di una scheda presente nello stesso file o già nell'applicazione.
 }
 ```
 
-`activity` vale `run` o `bike`. `subtype` vale `interval`, `tempo` o `steady` per la corsa,
+`activity` vale `run`, `bike`, `swim`, `row`, `walk` o `skitour`. `subtype` vale `interval`, `tempo` o `steady` per la corsa,
 `ride` o `interval` per la MTB.
 
 ## C. Leggere un'esportazione dello storico

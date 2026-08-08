@@ -69,7 +69,12 @@ flips its status from planned to completed.
   with seven formulas.
 - **Calculator 1RM** — seven formulas or their average. Tracking over time always uses
   Epley whichever is displayed: switching mid-course would distort the trend.
-- **Pace** — duration divided by distance, in min/km.
+- **Pace** — duration divided by distance, in min/km. On a session described block by
+  block, **recoveries are excluded**: the pace is the working pace.
+- **Outing breakdown** — the `intervals` field, one block per repetition (`distance` in km,
+  `duration` and `recovery` in minutes, as numbers). Six blocks of 0.4 km describe a
+  6 × 400 m; a steady outing fits in one block. When present, the breakdown overrides the
+  total distance and duration.
 - **Strength session duration** — measured automatically between start and save, correctable
   before confirming. Sessions recorded before 2026-08-07 carry no timestamps: their duration
   stays unknown and they are excluded from averages rather than counted as zero. Cardio
@@ -211,7 +216,7 @@ template in the same file or already in the app.
 }
 ```
 
-`activity` is `run` or `bike`. `subtype` is `interval`, `tempo` or `steady` for running,
+`activity` is one of `run`, `bike`, `swim`, `row`, `walk`, `skitour`. `subtype` is `interval`, `tempo` or `steady` for running,
 `ride` or `interval` for MTB.
 
 ## C. Reading a history export

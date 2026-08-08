@@ -298,8 +298,6 @@
   .cal-day.sel{background:var(--light-blue);}
   .cal-dots{display:flex;gap:3px;height:6px;align-items:center;}
   .dot{width:5px;height:5px;border-radius:0;background:var(--accent);}
-  .dot.run{background:var(--navy);}
-  .dot.bike{background:#8A97A3;}
   .dot.plan{background:transparent;border:1.5px solid var(--accent);width:6px;height:6px;}
   .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-family:var(--cond);font-size:14px;
     font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);}
@@ -536,7 +534,14 @@ const DB = (() => {
   }
   /* La v1 stockait les libellés cardio en français ; la v2 travaille sur des
      clés neutres pour permettre la traduction. */
-  const ACT_MAP = { "Course": "run", "VTT": "bike", run: "run", bike: "bike" };
+  /* Les libellés français de la v1 restent lisibles ; les identifiants récents se
+     traduisent en eux-mêmes. Ne jamais retirer les clés en toutes lettres : elles sont
+     la seule porte d'entrée des vieux exports. */
+  const ACT_MAP = {
+    "Course": "run", "VTT": "bike", "Natation": "swim", "Rameur": "row",
+    "Marche": "walk", "Ski de rando": "skitour",
+    run: "run", bike: "bike", swim: "swim", row: "row", walk: "walk", skitour: "skitour",
+  };
   const SUB_MAP = {
     "Intervalle": "interval", "Tempo": "tempo", "Continu": "steady", "Sortie": "ride",
     interval: "interval", tempo: "tempo", steady: "steady", ride: "ride",
@@ -549,6 +554,15 @@ const DB = (() => {
         ...h, kind, id: h.id || genId(),
         activity: ACT_MAP[h.activity] || "run",
         subtype: SUB_MAP[h.subtype] || null,
+        /* Déroulé de la séance, un bloc par répétition. Absent sur tout l'historique
+           d'avant le 2026-08-08 : un tableau vide se lit « non renseigné », les totaux
+           retombent alors sur les champs `duration` et `distance` saisis à la main.
+           Contrairement à eux, les blocs sont stockés en nombres. */
+        intervals: (h.intervals || []).map(b => ({
+          distance: Number(b.distance) || 0,
+          duration: Number(b.duration) || 0,
+          recovery: Number(b.recovery) || 0,
+        })),
       };
     }
     return {
@@ -810,8 +824,15 @@ const I18N = {
     "cal.planned.ok": "Séance planifiée ✓",
     "cal.confirm.rm": "Retirer cette séance planifiée ?",
     "cal.busy": "Termine ou abandonne la séance en cours avant d'en lancer une autre.",
-    "cal.legend.strength": "Muscu", "cal.legend.run": "Course",
-    "cal.legend.bike": "VTT", "cal.legend.planned": "Prévu",
+    "cal.legend.strength": "Muscu", "cal.legend.planned": "Prévu",
+    "act.swim": "Natation", "act.row": "Rameur", "act.walk": "Marche", "act.skitour": "Ski de rando",
+    "cardio.blocks": "Déroulé de la séance",
+    "cardio.block.add": "+ Bloc", "cardio.block.rm": "− Bloc",
+    "cardio.block.n": "Bloc {n}", "cardio.block.dist": "Distance (km)",
+    "cardio.block.dur": "Durée (min)", "cardio.block.rec": "Récup (min)",
+    "cardio.blocks.hint": "Un bloc par répétition : 6 × 400 m, c'est six blocs de 0,4 km. Une sortie continue tient en un seul bloc. Les totaux et l'allure s'en déduisent — l'allure ne compte que le temps de travail, pas les récupérations.",
+    "cardio.totals": "{d} km · {t} min · {p} en travail",
+    "cardio.fromblocks": "d'après le déroulé",
 
     "prog.eyebrow": "Progrès", "prog.week": "Cette semaine",
     "prog.sessions": "Séances", "prog.tonnage": "Tonnage", "prog.km": "Distance", "prog.time": "Temps",
@@ -980,8 +1001,15 @@ const I18N = {
     "cal.planned.ok": "Session planned ✓",
     "cal.confirm.rm": "Remove this planned session?",
     "cal.busy": "Finish or discard the current session before starting another one.",
-    "cal.legend.strength": "Strength", "cal.legend.run": "Run",
-    "cal.legend.bike": "MTB", "cal.legend.planned": "Planned",
+    "cal.legend.strength": "Strength", "cal.legend.planned": "Planned",
+    "act.swim": "Swim", "act.row": "Rowing", "act.walk": "Walk", "act.skitour": "Ski touring",
+    "cardio.blocks": "How the session went",
+    "cardio.block.add": "+ Block", "cardio.block.rm": "− Block",
+    "cardio.block.n": "Block {n}", "cardio.block.dist": "Distance (km)",
+    "cardio.block.dur": "Duration (min)", "cardio.block.rec": "Recovery (min)",
+    "cardio.blocks.hint": "One block per repetition: 6 × 400 m is six blocks of 0.4 km. A steady outing fits in a single block. Totals and pace follow from it — pace counts working time only, not the recoveries.",
+    "cardio.totals": "{d} km · {t} min · {p} while working",
+    "cardio.fromblocks": "from the blocks",
 
     "prog.eyebrow": "Progress", "prog.week": "This week",
     "prog.sessions": "Sessions", "prog.tonnage": "Tonnage", "prog.km": "Distance", "prog.time": "Time",
@@ -1150,8 +1178,15 @@ const I18N = {
     "cal.planned.ok": "Sessione pianificata ✓",
     "cal.confirm.rm": "Rimuovere questa sessione pianificata?",
     "cal.busy": "Concludi o abbandona la sessione in corso prima di avviarne un'altra.",
-    "cal.legend.strength": "Pesi", "cal.legend.run": "Corsa",
-    "cal.legend.bike": "MTB", "cal.legend.planned": "Previsto",
+    "cal.legend.strength": "Pesi", "cal.legend.planned": "Previsto",
+    "act.swim": "Nuoto", "act.row": "Vogatore", "act.walk": "Camminata", "act.skitour": "Scialpinismo",
+    "cardio.blocks": "Svolgimento della seduta",
+    "cardio.block.add": "+ Blocco", "cardio.block.rm": "− Blocco",
+    "cardio.block.n": "Blocco {n}", "cardio.block.dist": "Distanza (km)",
+    "cardio.block.dur": "Durata (min)", "cardio.block.rec": "Recupero (min)",
+    "cardio.blocks.hint": "Un blocco per ripetizione: 6 × 400 m sono sei blocchi da 0,4 km. Un'uscita continua sta in un solo blocco. Totali e passo ne derivano — il passo conta solo il tempo di lavoro, non i recuperi.",
+    "cardio.totals": "{d} km · {t} min · {p} in lavoro",
+    "cardio.fromblocks": "dallo svolgimento",
 
     "prog.eyebrow": "Progressi", "prog.week": "Questa settimana",
     "prog.sessions": "Sessioni", "prog.tonnage": "Volume", "prog.km": "Distanza", "prog.time": "Tempo",
@@ -1588,7 +1623,7 @@ function weekSummary(anchorIso) {
   const s = summaryFor(from, to);
   s.intervalMin = entriesBetween(from, to)
     .filter(h => h.kind === "cardio" && h.subtype === "interval")
-    .reduce((a, h) => a + (numFR(h.duration) || 0), 0);
+    .reduce((a, h) => a + (cardioMinutes(h) || 0), 0);
   return s;
 }
 
@@ -1615,8 +1650,8 @@ function summaryFor(from, to) {
     strength: strength.length,
     cardio: cardio.length,
     tonnage: tons,
-    km: cardio.reduce((a, h) => a + (numFR(h.distance) || 0), 0),
-    minutes: cardio.reduce((a, h) => a + (numFR(h.duration) || 0), 0),
+    km: cardio.reduce((a, h) => a + (cardioDistance(h) || 0), 0),
+    minutes: cardio.reduce((a, h) => a + (cardioMinutes(h) || 0), 0),
     elevation: cardio.reduce((a, h) => a + (numFR(h.elevation) || 0), 0),
     /* Durée et densité ne portent que sur les séances horodatées : les anciennes
        sont exclues, jamais comptées pour zéro. */
@@ -1689,16 +1724,23 @@ function cardioSplit(from, to) {
     (h.subtype === "interval" || h.subtype === "tempo" ? out.hard : out.easy).push(h);
   });
   const stats = list => {
-    const km = list.reduce((a, h) => a + (numFR(h.distance) || 0), 0);
-    const min = list.reduce((a, h) => a + (numFR(h.duration) || 0), 0);
+    const km = list.reduce((a, h) => a + (cardioDistance(h) || 0), 0);
+    const min = list.reduce((a, h) => a + (cardioMinutes(h) || 0), 0);
     const hrs = list.map(h => numFR(h.hr)).filter(v => v != null);
+    /* Allure moyenne pondérée par la distance, et calculée sur le **temps de travail** :
+       inclure les récupérations d'une séance d'intervalles la rendrait absurde. */
+    const workKm = list.reduce((a, h) => a + (cardioWorkPace(h) != null ? (cardioDistance(h) || 0) : 0), 0);
+    const workMin = list.reduce((a, h) => {
+      const pc = cardioWorkPace(h);
+      return a + (pc != null ? pc * (cardioDistance(h) || 0) : 0);
+    }, 0);
     return {
       n: list.length, km, minutes: min,
-      pace: km > 0 && min > 0 ? min / km : null,
+      pace: workKm > 0 && workMin > 0 ? workMin / workKm : null,
       hr: avgOf(hrs),
       /* Efficience : allure rapportée à la fréquence cardiaque. Plus c'est bas, mieux
          c'est — moins de battements pour le même kilomètre. Sans FC, pas d'indicateur. */
-      efficiency: km > 0 && min > 0 && avgOf(hrs) ? (min / km) * avgOf(hrs) : null,
+      efficiency: workKm > 0 && workMin > 0 && avgOf(hrs) ? (workMin / workKm) * avgOf(hrs) : null,
     };
   };
   return { easy: stats(out.easy), hard: stats(out.hard) };
@@ -1721,6 +1763,52 @@ function acuteChronic(anchorIso) {
 function stalledExercises(minSessions) {
   const need = minSessions || 3;
   return computeRecords().filter(r => r.sessions >= need && r.trend === "flat");
+}
+
+/* ---------- Cardio : totaux dérivés du déroulé ----------
+   Les blocs, quand il y en a, font autorité sur les totaux : ils sont plus précis que
+   deux chiffres arrondis à la main. Sans blocs, on retombe sur `distance` et `duration`,
+   stockés en texte depuis la v1 et donc passés par `numFR()`.
+   Une valeur absente reste `null` — pas zéro : une sortie sans distance notée ne doit pas
+   tirer une moyenne vers le bas. */
+
+function intervalsOf(h) {
+  return Array.isArray(h && h.intervals) ? h.intervals : [];
+}
+function hasIntervals(h) {
+  return intervalsOf(h).some(b => b.distance > 0 || b.duration > 0);
+}
+function cardioDistance(h) {
+  if (hasIntervals(h)) {
+    const km = intervalsOf(h).reduce((a, b) => a + (b.distance || 0), 0);
+    return km > 0 ? km : null;
+  }
+  return numFR(h.distance);
+}
+/** Durée totale : travail **et** récupérations — c'est le temps passé dehors. */
+function cardioMinutes(h) {
+  if (hasIntervals(h)) {
+    const min = intervalsOf(h).reduce((a, b) => a + (b.duration || 0) + (b.recovery || 0), 0);
+    return min > 0 ? min : null;
+  }
+  return numFR(h.duration);
+}
+/** Allure de travail : les récupérations en sont exclues. C'est toute la raison d'être
+    du déroulé — une séance d'intervalles dont l'allure inclut les récups ne veut rien
+    dire, et c'est exactement ce que faisait l'application avant. */
+function cardioWorkPace(h) {
+  if (hasIntervals(h)) {
+    const km = intervalsOf(h).reduce((a, b) => a + (b.distance || 0), 0);
+    const min = intervalsOf(h).reduce((a, b) => a + (b.duration || 0), 0);
+    return km > 0 && min > 0 ? min / km : null;
+  }
+  const km = numFR(h.distance), min = numFR(h.duration);
+  return km > 0 && min > 0 ? min / km : null;
+}
+/** « 4:35 /km » à partir d'une allure en minutes par kilomètre. */
+function fmtPaceMin(paceMin) {
+  if (paceMin == null || !isFinite(paceMin) || paceMin <= 0) return "";
+  return `${fmtClock(Math.round(paceMin * 60))} /km`;
 }
 
 /** Série du poids de corps, triée, la plus récente en dernier. */
@@ -1873,14 +1961,13 @@ function viewStart() {
     <div class="eyebrow">${esc(t("start.cardio.eyebrow"))}</div>
     <h2 style="margin-bottom:14px">${esc(t("start.cardio.title"))}</h2>
     <div class="btn-row" style="margin-top:0">
-      <button class="btn" data-cardio="run">${esc(t("act.run"))}</button>
-      <button class="btn" data-cardio="bike">${esc(t("act.bike"))}</button>
+      ${ACT_IDS.map(id => `<button class="btn" data-cardio="${id}">${esc(t("act." + id))}</button>`).join("")}
     </div>`;
 }
 
 function plannedLabel(p) {
   if (p.kind === "cardio") {
-    return [t(p.activity === "bike" ? "act.bike" : "act.run"), p.subtype ? t("sub." + p.subtype) : ""]
+    return [t("act." + actOf(p)), p.subtype ? t("sub." + p.subtype) : ""]
       .filter(Boolean).join(" · ");
   }
   const tpl = S.templates.find(x => x.id === p.templateId);
@@ -2047,7 +2134,40 @@ function stepper(field, ei, si, val, step) {
 
 /* ---------- Vue : sortie cardio ---------- */
 
-const SUBTYPES = { run: ["interval", "tempo", "steady"], bike: ["ride", "interval"] };
+/* ---------- Activités cardio ----------
+   Une seule table, sur le modèle de LIBRARY : tout le reste en dérive — les boutons de
+   lancement, le sélecteur de la saisie, les pastilles du calendrier et sa légende, les
+   libellés d'historique, la planification. Ajouter la natation ou le rameur ne coûte
+   désormais qu'une ligne ici, plus trois traductions.
+   `dot` est la couleur de la pastille au calendrier. `subs` liste les sous-types, le
+   premier faisant office de défaut. */
+const ACTIVITIES = [
+  { id: "run",   dot: "#002147", subs: ["interval", "tempo", "steady"] },
+  { id: "bike",  dot: "#8A97A3", subs: ["ride", "interval", "tempo"] },
+  { id: "swim",  dot: "#3E7CB1", subs: ["interval", "steady"] },
+  { id: "row",   dot: "#7A6C5D", subs: ["interval", "steady"] },
+  { id: "walk",  dot: "#9BAF9B", subs: ["steady"] },
+  { id: "skitour", dot: "#5B5F97", subs: ["steady", "interval"] },
+];
+const ACT_BY_ID = ACTIVITIES.reduce((m, a) => (m[a.id] = a, m), {});
+const ACT_IDS = ACTIVITIES.map(a => a.id);
+/** Activité d'une entrée, toujours valide : une valeur inconnue retombe sur la course
+    plutôt que de casser l'affichage. */
+/** Pastille de calendrier : la couleur vient de la table, pas d'une classe CSS par
+    activité — sans quoi ajouter une activité obligerait à toucher au style. */
+function actDot(id) {
+  const a = ACT_BY_ID[id];
+  return `<i class="dot" style="background:${a ? a.dot : "#767B80"}"></i>`;
+}
+function actOf(x) {
+  const id = x && x.activity;
+  return ACT_BY_ID[id] ? id : "run";
+}
+function subsOf(activityId) {
+  const a = ACT_BY_ID[activityId];
+  return a ? a.subs : ACT_BY_ID.run.subs;
+}
+const SUBTYPES = ACTIVITIES.reduce((m, a) => (m[a.id] = a.subs, m), {});
 
 function viewCardio() {
   const a = S.active;
@@ -2056,10 +2176,34 @@ function viewCardio() {
     const v = i + 1;
     return `<button data-rpe="${v}" class="${a.rpe === v ? "sel" : ""}">${v}</button>`;
   }).join("");
-  const segActivity = ["run", "bike"].map(k =>
+  const segActivity = ACT_IDS.map(k =>
     `<button data-segval="${k}" class="${a.activity === k ? "sel" : ""}">${esc(t("act." + k))}</button>`).join("");
-  const segType = (SUBTYPES[a.activity] || SUBTYPES.run).map(k =>
+  const segType = subsOf(a.activity).map(k =>
     `<button data-segval="${k}" class="${a.subtype === k ? "sel" : ""}">${esc(t("sub." + k))}</button>`).join("");
+
+  const blocks = intervalsOf(a).map((b, i) => `
+    <div class="ex" style="margin-bottom:14px">
+      <div class="ex-head"><div class="ex-title"><div class="name" style="font-size:17px">${esc(t("cardio.block.n", { n: i + 1 }))}</div>
+        ${b.distance > 0 && b.duration > 0
+          ? `<div class="hint">${esc(fmtPaceMin(b.duration / b.distance))}</div>` : ""}
+      </div></div>
+      <div class="cgrid">
+        <label class="cfield"><span>${esc(t("cardio.block.dist"))}</span>
+          <input type="text" inputmode="decimal" data-block="${i}:distance" value="${b.distance || ""}"></label>
+        <label class="cfield"><span>${esc(t("cardio.block.dur"))}</span>
+          <input type="text" inputmode="decimal" data-block="${i}:duration" value="${b.duration || ""}"></label>
+        <label class="cfield"><span>${esc(t("cardio.block.rec"))}</span>
+          <input type="text" inputmode="decimal" data-block="${i}:recovery" value="${b.recovery || ""}"></label>
+      </div>
+    </div>`).join("");
+
+  const totKm = cardioDistance(a), totMin = cardioMinutes(a), workPace = cardioWorkPace(a);
+  const totals = hasIntervals(a)
+    ? `<div class="warn grey" style="margin-bottom:10px"><b>${esc(t("cardio.fromblocks"))}</b>${
+        esc(t("cardio.totals", {
+          d: fmtNum(totKm || 0, 2), t: fmtNum(Math.round(totMin || 0)),
+          p: fmtPaceMin(workPace) || "—" }))}</div>`
+    : "";
 
   const f = (field, labelKey, unit, mode) => {
     const v = a[field] == null ? "" : a[field];
@@ -2086,6 +2230,15 @@ function viewCardio() {
     </div>
     ${pace ? `<div class="pace">${esc(t("cardio.pace"))} <b>${esc(pace)}</b></div>` : ""}
     <div class="divider"></div>
+    <div class="eyebrow">${esc(t("cardio.blocks"))}</div>
+    ${blocks}
+    <div class="set-actions" style="margin-bottom:10px">
+      <button class="mini" data-blockadd>${esc(t("cardio.block.add"))}</button>
+      ${intervalsOf(a).length ? `<button class="mini rm" data-blockrm>${esc(t("cardio.block.rm"))}</button>` : ""}
+    </div>
+    ${totals}
+    <div class="muted" style="font-size:12px;margin-bottom:4px">${esc(t("cardio.blocks.hint"))}</div>
+    <div class="divider"></div>
     <div class="eyebrow">${esc(t("active.rpe"))}</div>
     <div class="rpe">${rpe}</div>
     <textarea class="note" id="note" placeholder="${esc(t("cardio.note.ph"))}">${esc(a.note || "")}</textarea>
@@ -2098,10 +2251,10 @@ function viewCardio() {
 /* ---------- Vue : agenda ---------- */
 
 function dayMarks(iso) {
-  const marks = { strength: false, run: false, bike: false, planned: false };
+  const marks = { strength: false, planned: false };
   S.history.forEach(h => {
     if (h.date !== iso) return;
-    if (h.kind === "cardio") marks[h.activity === "bike" ? "bike" : "run"] = true;
+    if (h.kind === "cardio") marks[actOf(h)] = true;
     else marks.strength = true;
   });
   if (S.planned.some(p => p.date === iso)) marks.planned = true;
@@ -2134,8 +2287,7 @@ function viewAgenda() {
     const marks = dayMarks(iso);
     const dots = [
       marks.strength ? `<i class="dot"></i>` : "",
-      marks.run ? `<i class="dot run"></i>` : "",
-      marks.bike ? `<i class="dot bike"></i>` : "",
+      ACT_IDS.filter(id => marks[id]).map(id => actDot(id)).join(""),
       marks.planned ? `<i class="dot plan"></i>` : "",
     ].join("");
     const cls = [
@@ -2155,7 +2307,7 @@ function viewAgenda() {
   const dayDone = S.history.filter(h => h.date === ui.calDay);
   const doneRows = dayDone.map(h => {
     const label = h.kind === "cardio"
-      ? [t("act." + (h.activity === "bike" ? "bike" : "run")), h.subtype ? t("sub." + h.subtype) : ""].filter(Boolean).join(" · ")
+      ? [t("act." + actOf(h)), h.subtype ? t("sub." + h.subtype) : ""].filter(Boolean).join(" · ")
       : h.name;
     const sub = h.kind === "cardio"
       ? [numFR(h.duration) != null ? `${numFR(h.duration)} ${t("c.min")}` : "",
@@ -2184,8 +2336,7 @@ function viewAgenda() {
     <div class="cal-grid">${dow.join("")}${grid}</div>
     <div class="legend">
       <span><i class="dot"></i>${esc(t("cal.legend.strength"))}</span>
-      <span><i class="dot run"></i>${esc(t("cal.legend.run"))}</span>
-      <span><i class="dot bike"></i>${esc(t("cal.legend.bike"))}</span>
+      ${ACT_IDS.map(id => `<span>${actDot(id)}${esc(t("act." + id))}</span>`).join("")}
       <span><i class="dot plan"></i>${esc(t("cal.legend.planned"))}</span>
     </div>
     <div class="divider"></div>
@@ -2262,15 +2413,16 @@ function histStrength(h) {
 }
 
 function histCardio(h) {
-  const pace = fmtPace(h.duration, h.distance);
+  const km = cardioDistance(h), min = cardioMinutes(h);
+  const pace = fmtPaceMin(cardioWorkPace(h));
   const bits = [];
-  if (numFR(h.duration) != null) bits.push(`${numFR(h.duration)} ${t("c.min")}`);
-  if (numFR(h.distance) != null) bits.push(`${numFR(h.distance)} ${t("c.km")}`);
+  if (min != null) bits.push(`${fmtNum(min, min % 1 ? 1 : 0)} ${t("c.min")}`);
+  if (km != null) bits.push(`${fmtNum(km, km % 1 ? 2 : 0)} ${t("c.km")}`);
   if (pace) bits.push(pace);
   if (numFR(h.hr) != null) bits.push(`${numFR(h.hr)} bpm`);
   if (numFR(h.elevation) != null) bits.push(`D+ ${numFR(h.elevation)} m`);
   if (numFR(h.temp) != null) bits.push(`${numFR(h.temp)}°C`);
-  const act = t("act." + (h.activity === "bike" ? "bike" : "run"));
+  const act = t("act." + actOf(h));
   const sub = h.subtype ? t("sub." + h.subtype) : "";
   return `<div class="hist cardio" data-hid="${esc(h.id)}">
     <div class="top" data-toggle>
@@ -2280,6 +2432,11 @@ function histCardio(h) {
     </div>
     <div class="hist-detail">
       <div class="line">${esc(bits.join("  ·  ")) || esc(t("hist.nodata"))}</div>
+      ${hasIntervals(h) ? `<div class="line" style="margin-top:6px">${
+        intervalsOf(h).map((b, i) => esc(`${i + 1}. ${fmtNum(b.distance, 2)} ${t("c.km")} · ${fmtNum(b.duration, 1)} ${t("c.min")}`
+          + (b.distance > 0 && b.duration > 0 ? ` · ${fmtPaceMin(b.duration / b.distance)}` : "")
+          + (b.recovery > 0 ? ` · ${t("cardio.block.rec")} ${fmtNum(b.recovery, 1)}` : "")
+        )).join("<br>")}</div>` : ""}
       ${h.note ? `<div class="line" style="margin-top:6px;color:var(--muted)">« ${esc(h.note)} »</div>` : ""}
       <div class="set-actions" style="margin-top:10px">
         <button class="mini" data-edit="${esc(h.id)}">${esc(t("hist.edit"))}</button>
@@ -2699,8 +2856,7 @@ function sheetPlan() {
         ${tpls}
         <div class="eyebrow" style="margin-top:14px">${esc(t("cal.plan.cardio"))}</div>
         <div class="btn-row" style="margin-top:0">
-          <button class="btn" data-plancardio="run">${esc(t("act.run"))}</button>
-          <button class="btn" data-plancardio="bike">${esc(t("act.bike"))}</button>
+          ${ACT_IDS.map(id => `<button class="btn" data-plancardio="${id}">${esc(t("act." + id))}</button>`).join("")}
         </div>
       </div>
     </div></div>`;
@@ -2941,7 +3097,7 @@ function startCardio(activity, subtype, planId) {
   if (S.active) { toast(t("cal.busy")); return; }
   S.active = {
     id: genId(), kind: "cardio", activity,
-    subtype: subtype || SUBTYPES[activity][0],
+    subtype: subtype || subsOf(activity)[0],
     date: today(), duration: "", distance: "", hr: "", temp: "", elevation: "",
     rpe: null, note: "", planId: planId || null,
   };
@@ -2951,7 +3107,9 @@ function startCardio(activity, subtype, planId) {
 
 function finishCardio() {
   const a = S.active;
-  if (numFR(a.duration) == null && numFR(a.distance) == null) {
+  /* Un déroulé renseigné suffit : exiger en plus les deux champs de synthèse
+     obligerait à ressaisir ce que les blocs disent déjà. */
+  if (cardioDistance(a) == null && cardioMinutes(a) == null) {
     toast(t("cardio.needdata")); return;
   }
   const entry = deepCopy(a);
@@ -3357,11 +3515,34 @@ function bind() {
     const field = b.closest("[data-segfield]").dataset.segfield;
     S.active[field] = b.dataset.segval;
     if (field === "activity") {
-      const subs = SUBTYPES[S.active.activity] || SUBTYPES.run;
+      const subs = subsOf(S.active.activity);
       if (!subs.includes(S.active.subtype)) S.active.subtype = subs[0];
     }
     DB.commit("active"); render();
   });
+  /* -- Déroulé d'une séance cardio -- */
+  app.querySelectorAll("[data-block]").forEach(inp => inp.onchange = () => {
+    const [i, field] = inp.dataset.block.split(":");
+    const b = intervalsOf(S.active)[+i];
+    if (!b) return;
+    b[field] = Math.max(0, numFR(inp.value) || 0);
+    DB.commit("active"); render();
+  });
+  const blockAdd = app.querySelector("[data-blockadd]");
+  if (blockAdd) blockAdd.onclick = () => {
+    if (!Array.isArray(S.active.intervals)) S.active.intervals = [];
+    /* Un nouveau bloc reprend le précédent : sur une séance d'intervalles, les
+       répétitions se ressemblent, autant ne pas les ressaisir. */
+    const prev = S.active.intervals[S.active.intervals.length - 1];
+    S.active.intervals.push(prev ? { ...prev } : { distance: 0, duration: 0, recovery: 0 });
+    DB.commit("active"); render();
+  };
+  const blockRm = app.querySelector("[data-blockrm]");
+  if (blockRm) blockRm.onclick = () => {
+    intervalsOf(S.active).pop();
+    DB.commit("active"); render();
+  };
+
   app.querySelectorAll("[data-cfield]").forEach(inp => inp.onchange = () => {
     const f = inp.dataset.cfield;
     S.active[f] = inp.value.trim();
@@ -3595,7 +3776,7 @@ function bindSheet() {
   host.querySelectorAll("[data-plantpl]").forEach(b => b.onclick = () =>
     planSession(ui.sheet.date, { kind: "strength", templateId: b.dataset.plantpl }));
   host.querySelectorAll("[data-plancardio]").forEach(b => b.onclick = () =>
-    planSession(ui.sheet.date, { kind: "cardio", activity: b.dataset.plancardio, subtype: SUBTYPES[b.dataset.plancardio][0] }));
+    planSession(ui.sheet.date, { kind: "cardio", activity: b.dataset.plancardio, subtype: subsOf(b.dataset.plancardio)[0] }));
 
   /* Import */
   const pg = host.querySelector("[data-pastego]");
@@ -3662,9 +3843,12 @@ function exportCSV() {
 
   S.history.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(h => {
     if (h.kind === "cardio") {
-      const pace = fmtPace(h.duration, h.distance);
+      /* Totaux dérivés du déroulé quand il existe, sinon les champs saisis à la main.
+         L'allure exportée est l'allure de travail, récupérations exclues. */
+      const km = cardioDistance(h), min = cardioMinutes(h);
+      const pace = fmtPaceMin(cardioWorkPace(h));
       rows.push([h.date, "cardio", h.activity || "", h.subtype || "", "", "", "", "", "", "",
-        h.duration || "", h.distance || "", pace ? pace.replace(" /km", "") : "",
+        min == null ? "" : min, km == null ? "" : km, pace ? pace.replace(" /km", "") : "",
         h.hr || "", h.temp || "", h.elevation || "", "", h.rpe || "", clean(h.note), "", ""]);
     } else {
       const mins = sessionMinutes(h);
@@ -3768,8 +3952,13 @@ const AI_BRIEF = {
       '] }',
       '```',
       "",
-      "`activity` vaut `run` ou `bike`. `subtype` vaut `interval`, `tempo` ou `steady` pour",
-      "la course, `ride` ou `interval` pour le VTT.",
+      "`activity` vaut " + ACT_IDS.map(x => "`" + x + "`").join(", ") + ".",
+      "Les sous-types dépendent de l'activité : " + ACTIVITIES.map(a => "`" + a.id + "` → " + a.subs.map(x => "`" + x + "`").join(", ")).join(" ; ") + ".",
+      "",
+      "Une sortie peut porter un **déroulé** : `intervals`, un bloc par répétition.",
+      "`{ \"distance\": 0.4, \"duration\": 1.5, \"recovery\": 1 }` — kilomètres et minutes, en",
+      "nombres. Six blocs identiques décrivent un 6 × 400 m. Une sortie continue tient en un",
+      "bloc. Les totaux et l'allure s'en déduisent, et **l'allure exclut les récupérations**.",
       "",
       "## Si l'utilisateur te fournit un export de son historique",
       "",
@@ -3870,8 +4059,13 @@ const AI_BRIEF = {
       '] }',
       '```',
       "",
-      "`activity` is `run` or `bike`. `subtype` is `interval`, `tempo` or `steady` for",
-      "running, `ride` or `interval` for MTB.",
+      "`activity` is one of " + ACT_IDS.map(x => "`" + x + "`").join(", ") + ".",
+      "Subtypes depend on the activity: " + ACTIVITIES.map(a => "`" + a.id + "` → " + a.subs.map(x => "`" + x + "`").join(", ")).join(" ; ") + ".",
+      "",
+      "An outing may carry a **breakdown**: `intervals`, one block per repetition.",
+      "`{ \"distance\": 0.4, \"duration\": 1.5, \"recovery\": 1 }` — kilometres and minutes, as",
+      "numbers. Six identical blocks describe a 6 × 400 m. A steady outing fits in one block.",
+      "Totals and pace follow from it, and **pace excludes the recoveries**.",
       "",
       "## If the user gives you an export of their history",
       "",
@@ -3970,8 +4164,13 @@ const AI_BRIEF = {
       '] }',
       '```',
       "",
-      "`activity` vale `run` o `bike`. `subtype` vale `interval`, `tempo` o `steady` per la",
-      "corsa, `ride` o `interval` per la MTB.",
+      "`activity` vale " + ACT_IDS.map(x => "`" + x + "`").join(", ") + ".",
+      "I sottotipi dipendono dall'attività: " + ACTIVITIES.map(a => "`" + a.id + "` → " + a.subs.map(x => "`" + x + "`").join(", ")).join(" ; ") + ".",
+      "",
+      "Un'uscita può avere uno **svolgimento**: `intervals`, un blocco per ripetizione.",
+      "`{ \"distance\": 0.4, \"duration\": 1.5, \"recovery\": 1 }` — chilometri e minuti, in",
+      "numeri. Sei blocchi identici descrivono un 6 × 400 m. Un'uscita continua sta in un",
+      "blocco. Totali e passo ne derivano, e **il passo esclude i recuperi**.",
       "",
       "## Se l'utente ti fornisce un'esportazione del suo storico",
       "",
@@ -4219,6 +4418,31 @@ function atlasSelfTest() {
   eq("buckets : 3 années", buckets("year", 3, "2026-08-07").map(b => b.label), ["2024", "2025", "2026"]);
   eq("avgOf : liste vide = null, pas zéro", avgOf([]), null);
   eq("avgOf : moyenne simple", avgOf([2, 4, 6]), 4);
+
+  /* -- Cardio : le déroulé fait autorité, les récups sortent de l'allure -- */
+  const seance6x400 = DB.normEntry({ kind: "cardio", activity: "run", subtype: "interval",
+    intervals: Array.from({ length: 6 }, () => ({ distance: 0.4, duration: 1.5, recovery: 1 })) });
+  eq("cardioDistance : 6 × 400 m = 2,4 km", Math.round(cardioDistance(seance6x400) * 100) / 100, 2.4);
+  eq("cardioMinutes : travail et récups = 15 min", cardioMinutes(seance6x400), 15);
+  eq("cardioWorkPace : 9 min de travail pour 2,4 km = 3,75 min/km — les récups sont exclues",
+    Math.round(cardioWorkPace(seance6x400) * 100) / 100, 3.75);
+  eq("Sans déroulé, on retombe sur les champs saisis",
+    cardioDistance(DB.normEntry({ kind: "cardio", distance: "10", duration: "50" })), 10);
+  eq("Sans déroulé, l'allure reste celle de la sortie entière",
+    cardioWorkPace(DB.normEntry({ kind: "cardio", distance: "10", duration: "50" })), 5);
+  eq("Sortie sans distance : null, pas zéro",
+    cardioDistance(DB.normEntry({ kind: "cardio", duration: "40" })), null);
+  eq("fmtPaceMin : 3,75 min/km", fmtPaceMin(3.75), "3:45 /km");
+  eq("fmtPaceMin : allure absente = chaîne vide", fmtPaceMin(null), "");
+
+  /* -- Activités pilotées par la table -- */
+  eq("actOf : une activité inconnue retombe sur la course", actOf({ activity: "licorne" }), "run");
+  eq("actOf : natation reconnue", actOf({ activity: "swim" }), "swim");
+  eq("subsOf : la natation a ses propres sous-types", subsOf("swim"), ["interval", "steady"]);
+  eq("ACT_MAP : « VTT » d'un vieil export reste lisible",
+    DB.normEntry({ kind: "cardio", activity: "VTT" }).activity, "bike");
+  eq("Chaque activité a au moins un sous-type et une couleur",
+    ACTIVITIES.every(a => a.subs.length > 0 && /^#/.test(a.dot)), true);
 
   return { ok, ko, lines: out };
 }

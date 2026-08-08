@@ -74,7 +74,12 @@ jour venu ; la lancer bascule son statut de planifiée à réalisée.
 - **1RM du calculateur** — sept formules au choix, ou leur moyenne. Le suivi dans le temps,
   lui, reste sur Epley quelle que soit la formule affichée : en changer en cours de route
   déformerait la tendance.
-- **Allure** — durée divisée par distance, en min/km.
+- **Allure** — durée divisée par distance, en min/km. Sur une séance décrite bloc par
+  bloc, **les récupérations sont exclues** du calcul : l'allure est celle du travail.
+- **Déroulé d'une sortie** — champ `intervals`, un bloc par répétition
+  (`distance` en km, `duration` et `recovery` en minutes, en nombres). Six blocs de 0,4 km
+  décrivent un 6 × 400 m ; une sortie continue tient en un bloc. Quand il existe, le
+  déroulé fait autorité sur la distance et la durée totales.
 - **Durée d'une séance de musculation** — mesurée automatiquement entre le lancement et
   l'enregistrement, corrigeable avant de valider. Les séances enregistrées avant le
   2026-08-07 n'ont pas d'horodatage : leur durée reste inconnue, et elles sont exclues des
@@ -221,7 +226,7 @@ l'`id` d'un modèle présent dans le même fichier ou déjà dans l'application.
 }
 ```
 
-`activity` vaut `run` ou `bike`. `subtype` vaut `interval`, `tempo` ou `steady` pour la
+`activity` vaut `run`, `bike`, `swim`, `row`, `walk` ou `skitour`. `subtype` vaut `interval`, `tempo` ou `steady` pour la
 course, `ride` ou `interval` pour le VTT.
 
 ## C. Lire un export d'historique
