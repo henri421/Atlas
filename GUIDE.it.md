@@ -30,9 +30,13 @@ Aprire <https://henri421.github.io/Atlas/>, poi:
 | --- | --- |
 | **Sessione** | Avviare una sessione da una scheda, da zero, o ripetere l'ultima. Inserimento serie per serie. Registra anche le uscite di corsa e MTB. |
 | **Agenda** | Calendario mensile: pallini per le sessioni svolte, pianificazione a una data futura, avvio il giorno stesso. |
-| **Storico** | Diario di tutto ciò che è stato fatto, dal più recente, con il dettaglio delle serie. Contiene anche **Backup e trasferimento**: esportazione JSON e CSV, importazione. |
+| **Storico** | Diario di tutto ciò che è stato fatto, dal più recente, con il dettaglio delle serie. Raggruppato per mese, con un filtro pesi o cardio. |
 | **Progressi** | Riepilogo settimanale, record per esercizio con 1RM stimato, diario del peso corporeo. |
-| **Schede** | Editor delle schede, libreria esercizi, impostazioni. |
+| **Schede** | Editor delle schede, libreria esercizi. Toccare una scheda la apre. |
+
+L'ingranaggio **⚙**, in alto a destra, apre **Impostazioni e backup**: esportazioni,
+importazione, istruzioni per un'IA, recupero, incrementi, suono e notifiche. La modalità scura
+segue l'impostazione del telefono.
 
 ### Registrare una sessione
 
@@ -50,6 +54,9 @@ successivo» sotto l'esercizio — il pulsante c'è sia nell'editor delle schede
 sessione; lo stesso pulsante scollega.
 
 In fondo: lo sforzo percepito (RPE, da 1 a 10), una nota libera, poi **Salva**.
+
+**Esercizio concluso.** Confermate tutte le serie, si riduce a una riga; un tocco lo riapre.
+Il pulsante « ⋯ » permette di spostarlo, cambiarlo o rimuoverlo.
 
 **Carico successivo.** Quando tutte le serie dell'ultima volta hanno raggiunto le ripetizioni
 previste, un link sotto l'esercizio propone l'incremento successivo. Un tocco lo applica alle
@@ -105,7 +112,7 @@ L'archiviazione del browser può essere svuotata senza preavviso. **Su iOS il si
 i dati di un'applicazione web dopo qualche settimana senza aperture.** Non esiste alcuna
 copia altrove: senza esportazione, i dati sono persi definitivamente.
 
-Scheda **Storico** → **Backup e trasferimento**:
+Ingranaggio **⚙** → **Impostazioni e backup**:
 
 - **Esporta JSON** — backup completo e reimportabile. È quello che conta.
 - **Esporta CSV** — in forma piatta, per un foglio di calcolo o un'analisi. Non si può reimportare:
@@ -132,7 +139,7 @@ L'applicazione mostra la data dell'ultima esportazione e la richiede dopo due se
 Questa sezione si rivolge a un assistente incaricato di scrivere un piano di allenamento da
 importare in Atlas, oppure di leggere un'esportazione.
 
-> **Dall'applicazione**, scheda Storico, sotto Backup e trasferimento: «Copia le istruzioni
+> **Dall'applicazione**, ingranaggio ⚙, Impostazioni e backup: «Copia le istruzioni
 > per un'IA» mette il testo negli appunti, «Scarica le istruzioni (.md)» salva lo stesso
 > contenuto come `atlas_prompt_<lingua>.md`, da allegare come file se l'assistente lo
 > accetta. È una versione condensata di quanto segue, nella lingua corrente e con l'elenco

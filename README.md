@@ -42,7 +42,7 @@ s'enregistre pas : l'application fonctionne, mais sans mode hors ligne ni instal
 Le stockage du navigateur peut être vidé sans avertissement, **en particulier sur iOS où
 le système efface les données d'une application web après quelques semaines
 d'inactivité**. L'application affiche la date du dernier export et réclame une sauvegarde
-au-delà de deux semaines. Onglet Modèles → Sauvegarde et transfert → Exporter JSON.
+au-delà de deux semaines. Roue dentée ⚙ → Réglages et sauvegarde → Export JSON.
 
 L'import propose deux modes : **fusion** (ajoute ce qui manque sans rien écraser) ou
 **remplacement** (efface les données actuelles).

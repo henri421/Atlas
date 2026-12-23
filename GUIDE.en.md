@@ -29,9 +29,12 @@ Open <https://henri421.github.io/Atlas/>, then:
 | --- | --- |
 | **Session** | Start a session from a template, from scratch, or repeat the last one. Set-by-set entry. Also records running and MTB outings. |
 | **Agenda** | Monthly calendar: dots for completed sessions, planning on a future date, launching it on the day. |
-| **History** | Log of everything done, newest first, with per-set detail. Also holds **Backup & transfer**: JSON and CSV export, import. |
+| **History** | Log of everything done, newest first, with per-set detail. Grouped by month, with a strength or cardio filter. |
 | **Progress** | Weekly summary, per-exercise records with estimated 1RM, body-weight log. |
-| **Templates** | Template editor, exercise library, settings. |
+| **Templates** | Template editor, exercise library. Tap a template to open it. |
+
+The **⚙** gear, top right, opens **Settings and backup**: exports, import, AI brief, rest,
+load increments, sound and notifications. Dark mode follows the phone's setting.
 
 ### Recording a session
 
@@ -48,6 +51,9 @@ link two exercises, use "Superset with the next" underneath the exercise — the
 the template editor and in the running session alike; the same button unlinks them.
 
 At the bottom: perceived effort (RPE, 1 to 10), a free note, then **Save**.
+
+**Finished exercise.** Once all its sets are ticked it folds to one line; tap to reopen it.
+The "⋯" button moves an exercise up or down, swaps it or removes it.
 
 **Next load.** When every set last time reached the target reps, a link under the exercise
 offers the next increment. One tap applies it to the remaining sets; otherwise nothing
@@ -101,7 +107,7 @@ Browser storage can be wiped without warning. **On iOS the system deletes a web 
 after a few weeks without opening it.** No copy exists anywhere else: without an export, the
 data is gone for good.
 
-**History** tab → **Backup & transfer**:
+**⚙** gear → **Settings and backup**:
 
 - **Export JSON** — a complete, re-importable backup. This is the one that matters.
 - **Export CSV** — flat, for a spreadsheet or analysis. It cannot be re-imported, so it does
@@ -127,7 +133,7 @@ The app shows the date of the last export and asks for one after two weeks.
 This section addresses an assistant asked either to write a training plan for import into
 Atlas, or to read an export.
 
-> **From the app**, History tab, under Backup & transfer: "Copy the brief for an AI" puts
+> **From the app**, ⚙ gear, Settings and backup: "Copy the brief for an AI" puts
 > the text on the clipboard, "Download the brief (.md)" saves the same content as
 > `atlas_prompt_<lang>.md`, to attach as a file if the assistant accepts one. It is a
 > condensed version of what follows, in the current language and with the full list of

@@ -70,7 +70,7 @@
   input,select,textarea{font-family:inherit;font-size:16px;color:var(--text);}
 
   /* ---------- En-tête : mot-symbole + date ---------- */
-  header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--border);}
+  header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);}
   .hbox{max-width:612px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:16px 16px 12px;}
   header .brand{font-family:var(--cond);font-weight:700;font-size:20px;letter-spacing:.3em;
     text-transform:uppercase;color:var(--text);padding-right:2px;}
@@ -78,8 +78,10 @@
   header .hmeta{margin-left:auto;display:flex;align-items:center;}
   header .day{color:var(--muted);font-family:var(--cond);font-size:15px;font-weight:500;
     letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}
-  header .hlang{font-family:var(--cond);font-size:15px;font-weight:600;letter-spacing:.1em;
-    color:var(--accent);padding:0 0 0 14px;}
+  header .hlang,header .hset{font-family:var(--cond);font-size:15px;font-weight:600;letter-spacing:.1em;
+    color:var(--accent);min-width:40px;min-height:40px;margin:-10px 0;padding:0 0 0 10px;text-align:right;}
+  header .hset{font-size:21px;line-height:1;}
+  header .hset.on{color:var(--text);}
 
   main{padding:22px 16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
     max-width:640px;margin:0 auto;}
@@ -97,12 +99,12 @@
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
     padding:16px;border-radius:0;font-family:var(--cond);font-weight:600;font-size:18px;
     letter-spacing:.12em;text-transform:uppercase;
-    background:#fff;color:var(--accent);border:1px solid var(--accent);width:100%;}
+    background:var(--surface);color:var(--accent);border:1px solid var(--accent);width:100%;}
   .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700;}
   .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--muted);}
-  .btn.danger{color:var(--danger);border-color:var(--border);background:#fff;}
+  .btn.danger{color:var(--danger);border-color:var(--border);background:var(--surface);}
   .btn:active{background:var(--surface2);}
-  .btn.primary:active{background:#0000A6;}
+  .btn.primary:active{filter:brightness(.85);}
   .btn:disabled{opacity:.4;}
   .btn-row{display:flex;gap:10px;margin-top:12px;}
   .btn-row .btn{width:auto;flex:1;}
@@ -146,7 +148,7 @@
   .row-done .stepper{border-bottom-color:var(--accent-soft);}
   .row-done .stepper input{color:var(--accent);}
   .row-done .done-btn{border-bottom-color:var(--accent-soft);}
-  .done-btn.on{background:var(--accent);color:#fff;border-bottom-color:var(--accent);}
+  .done-btn.on{background:var(--accent);color:var(--accent-ink);border-bottom-color:var(--accent);}
   .set-actions{display:flex;gap:14px;margin-top:2px;align-items:center;}
   .mini{flex:1;padding:12px 0;border:none;background:none;font-family:var(--cond);font-size:16px;
     font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);text-align:left;}
@@ -183,10 +185,10 @@
 
   /* ---------- Ressenti ---------- */
   .rpe{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:10px 0 16px;}
-  .rpe button{min-width:0;padding:0;height:46px;border-radius:0;background:#fff;
+  .rpe button{min-width:0;padding:0;height:46px;border-radius:0;background:var(--surface);
     border:1px solid var(--border);font-family:var(--cond);font-size:19px;font-weight:600;color:var(--muted);}
-  .rpe button.sel{background:var(--accent);border-color:var(--accent);color:#fff;}
-  textarea.note{width:100%;min-height:70px;background:#fff;border:1px solid var(--border);
+  .rpe button.sel{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+  textarea.note{width:100%;min-height:70px;background:var(--surface);border:1px solid var(--border);
     border-radius:0;padding:12px;resize:vertical;}
   textarea.note:focus{outline:none;border-color:var(--accent);}
 
@@ -195,9 +197,9 @@
   /* Six activités : trois par ligne, sans quoi les dernières sortaient de l'écran. */
   .six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
   .six > button{padding-left:4px;padding-right:4px;letter-spacing:.06em;}
-  .seg button{flex:1;padding:14px 8px;border-radius:0;background:#fff;border:1px solid var(--border);
+  .seg button{flex:1;padding:14px 8px;border-radius:0;background:var(--surface);border:1px solid var(--border);
     font-family:var(--cond);font-weight:600;font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
-  .seg button.sel{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .seg button.sel{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
   .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
   .cfield{display:flex;flex-direction:column;gap:4px;font-family:var(--cond);font-size:14px;
     font-weight:600;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;}
@@ -236,7 +238,7 @@
   .hist-detail .line b{color:var(--text);font-weight:600;}
 
   /* ---------- Barre d'onglets ---------- */
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);
     border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);box-shadow:none;}
   nav button{flex:1;padding:14px 2px 16px;display:flex;flex-direction:column;align-items:center;
     color:var(--faint);font-family:var(--cond);font-size:14px;font-weight:600;letter-spacing:.03em;
@@ -344,6 +346,37 @@
      réservé aux boutons destructeurs : le réutiliser ici ferait lire « cardio » comme une
      alerte. */
   :root{--chart-strength:#4040E8;--chart-cardio:#C0392B;}
+  :root{color-scheme:light dark;--ink-soft:rgba(255,255,255,.4);}
+
+  /* ---------- Mode sombre : suit le réglage du téléphone ----------
+     L'accent s'éclaircit pour rester lisible en texte, et ce qu'on écrit dessus devient
+     donc foncé (--accent-ink). */
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#101215; --surface:#16191D; --surface2:#1D2126; --surface3:#2A2F35;
+      --text:#F1F3F5; --muted:#B0B6BD; --faint:#959CA4; --border:#363C43; --rule:#282D33;
+      --navy:#C9D6E8; --steel:#C9D6E8; --accent:#9A9DFF; --accent-ink:#0E1013;
+      --light-blue:#1E2040; --accent-soft:#4A4D9A; --ok:#9A9DFF; --danger:#FF8A8F;
+      --chart-strength:#7C80FF; --chart-cardio:#E5705F; --ink-soft:rgba(14,16,19,.4);
+    }
+  }
+
+  /* ---------- Listes repliables, menu d'exercice ---------- */
+  .fold{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 0;
+    border-top:1px solid var(--rule);font-family:var(--cond);}
+  .fold .t{flex:1;min-width:0;font-size:25px;font-weight:600;text-transform:uppercase;color:var(--text);line-height:1.05;}
+  .fold .s{font-size:15px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:right;}
+  .fold .chev{flex:none;width:18px;text-align:center;color:var(--accent);font-size:16px;}
+  .ex.ex-folded{margin-bottom:14px;}
+  .ex-foldbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;font-family:var(--cond);}
+  .ex-foldbtn .name{flex:1;min-width:0;font-size:21px;font-weight:600;text-transform:uppercase;color:var(--muted);}
+  .ex-foldbtn .s{font-size:15px;letter-spacing:.08em;color:var(--accent);white-space:nowrap;}
+  .ex-more{min-width:44px;height:44px;color:var(--accent);font-size:22px;font-weight:700;line-height:1;}
+  .ex-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;}
+  .ex-actions button{min-height:44px;padding:8px;border:1px solid var(--border);font-family:var(--cond);
+    font-size:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);}
+  .ex-actions button:disabled{opacity:.35;}
+  .ex-actions .danger{color:var(--danger);}
   .bc{margin-bottom:6px;}
   .bc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;}
   .bc-max{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;}
@@ -390,7 +423,7 @@
   /* ---------- Feuille modale ---------- */
   .sheet-bg{position:fixed;inset:0;background:rgba(0,20,50,.38);z-index:60;display:flex;
     align-items:flex-end;justify-content:center;}
-  .sheet{background:#fff;width:100%;max-width:640px;max-height:88vh;display:flex;flex-direction:column;
+  .sheet{background:var(--surface);width:100%;max-width:640px;max-height:88vh;display:flex;flex-direction:column;
     border-radius:0;box-shadow:0 -6px 30px rgba(0,20,50,.2);}
   .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;
     padding:18px 16px 12px;border-bottom:1px solid var(--border);}
@@ -415,22 +448,22 @@
     display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent;}
   .lib-item.sel{background:none;}
   .lib-item.sel .t{color:var(--accent);}
-  .lib-item.sel .box{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .lib-item.sel .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
 
   /* ---------- Minuteur de repos ---------- */
   .rest{position:fixed;left:0;right:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));z-index:29;
-    background:var(--accent);color:#fff;display:flex;align-items:center;gap:12px;padding:11px 16px;}
+    background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;gap:12px;padding:11px 16px;}
   .rest .t{font-family:var(--cond);font-size:30px;font-weight:700;min-width:62px;line-height:1;}
-  .rest .bar{flex:1;height:3px;background:rgba(255,255,255,.3);border-radius:0;overflow:hidden;}
-  .rest .bar span{display:block;height:100%;background:#fff;}
+  .rest .bar{flex:1;height:3px;background:var(--ink-soft);border-radius:0;overflow:hidden;}
+  .rest .bar span{display:block;height:100%;background:var(--accent-ink);}
   .rest-here{display:block;}
   .rest-here .rest{position:static;bottom:auto;margin-top:14px;}
-  .rest button{background:none;border:1px solid rgba(255,255,255,.45);border-radius:0;padding:8px 11px;
-    color:#fff;font-family:var(--cond);font-weight:600;font-size:15px;letter-spacing:.1em;
+  .rest button{background:none;border:1px solid var(--ink-soft);border-radius:0;padding:8px 11px;
+    color:var(--accent-ink);font-family:var(--cond);font-weight:600;font-size:15px;letter-spacing:.1em;
     text-transform:uppercase;flex:none;white-space:nowrap;}
 
   .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 24px);transform:translateX(-50%);
-    background:var(--text);border:none;color:#fff;padding:13px 20px;border-radius:0;
+    background:var(--text);border:none;color:var(--bg);padding:13px 20px;border-radius:0;
     font-family:var(--cond);font-size:17px;font-weight:600;letter-spacing:.06em;z-index:70;opacity:0;
     transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center;}
   .toast.show{opacity:1;}
@@ -451,6 +484,7 @@
     <div class="brand" id="apptitle">Atlas</div>
     <div class="hmeta"><span class="day" id="today"></span></div>
     <button class="hlang" id="langbtn" title="Langue">FR</button>
+    <button class="hset" id="setbtn">⚙︎</button>
   </div>
 </header>
 <main id="app"></main>
@@ -893,6 +927,8 @@ const I18N = {
     "act.run": "Course", "act.bike": "VTT",
     "sub.interval": "Intervalle", "sub.tempo": "Tempo", "sub.steady": "Continu", "sub.ride": "Sortie",
 
+    "set.page": "Réglages et sauvegarde", "hist.all": "Tout", "hist.none": "Aucune séance de ce type.",
+    "ex.menu": "Actions", "ex.up": "Monter", "ex.down": "Descendre", "ex.remove": "Retirer", "ex.fold": "Replier", "tpl.exs": "{n} exercices",
     "hist.eyebrow": "Historique", "hist.title": "Journal",
     "hist.count": "{n} séance", "hist.count.p": "{n} séances",
     "hist.empty.title": "Aucune séance enregistrée",
@@ -1100,6 +1136,8 @@ const I18N = {
     "act.run": "Run", "act.bike": "MTB",
     "sub.interval": "Intervals", "sub.tempo": "Tempo", "sub.steady": "Steady", "sub.ride": "Ride",
 
+    "set.page": "Settings and backup", "hist.all": "All", "hist.none": "No session of this kind.",
+    "ex.menu": "Actions", "ex.up": "Move up", "ex.down": "Move down", "ex.remove": "Remove", "ex.fold": "Collapse", "tpl.exs": "{n} exercises",
     "hist.eyebrow": "History", "hist.title": "Log",
     "hist.count": "{n} session", "hist.count.p": "{n} sessions",
     "hist.empty.title": "No session recorded",
@@ -1307,6 +1345,8 @@ const I18N = {
     "act.run": "Corsa", "act.bike": "MTB",
     "sub.interval": "Intervalli", "sub.tempo": "Tempo", "sub.steady": "Continuo", "sub.ride": "Uscita",
 
+    "set.page": "Impostazioni e backup", "hist.all": "Tutto", "hist.none": "Nessuna sessione di questo tipo.",
+    "ex.menu": "Azioni", "ex.up": "Sposta su", "ex.down": "Sposta giù", "ex.remove": "Rimuovi", "ex.fold": "Riduci", "tpl.exs": "{n} esercizi",
     "hist.eyebrow": "Storico", "hist.title": "Diario",
     "hist.count": "{n} sessione", "hist.count.p": "{n} sessioni",
     "hist.empty.title": "Nessuna sessione registrata",
@@ -2212,6 +2252,11 @@ const ui = {
     sel: null,             // barre sélectionnée : { id, i }
   },
   pendingImport: null,
+  /* Repli des listes : propre à l'affichage, jamais enregistré. */
+  tplOpen: new Set(),        // identifiants des modèles dépliés
+  exOpen: new WeakMap(),     // exercice -> déplié ou non, quand on a touché au réglage d'office
+  exMenu: null,              // exercice dont le menu est ouvert
+  hist: { kind: "all", months: new Map() },
 };
 
 const S = DB.state;      // raccourci de lecture
@@ -2241,6 +2286,8 @@ function render() {
   document.documentElement.lang = lang;
   $("#apptitle").textContent = t("app.title");
   $("#langbtn").textContent = lang.toUpperCase();
+  $("#setbtn").setAttribute("aria-label", t("set.page"));
+  $("#setbtn").classList.toggle("on", ui.tab === "reglages");
   $("#today").textContent = fmtHeaderDay();
   renderNav();
 
@@ -2253,6 +2300,8 @@ function render() {
     app.innerHTML = viewHistory();
   } else if (ui.tab === "progres") {
     app.innerHTML = viewProgress();
+  } else if (ui.tab === "reglages") {
+    app.innerHTML = viewSettings();
   } else {
     app.innerHTML = viewTemplates();
   }
@@ -2485,6 +2534,16 @@ function exBlock(ex, ei, o) {
       <td style="width:44px"><button class="done-btn ${s.done ? "on" : ""}" data-done="${ei}:${si}">✓</button></td>
     </tr>`).join("");
   const done = ex.sets.filter(s => s.done).length;
+  /* Un exercice terminé se replie de lui-même, sauf quand on corrige une séance passée. */
+  const complete = ex.sets.length > 0 && done === ex.sets.length;
+  const folded = ui.exOpen.has(ex) ? !ui.exOpen.get(ex) : complete && !(S.active && S.active.editingId);
+  if (folded && complete) {
+    return `<div class="ex ex-complete ex-folded${o.inSuperset ? " ex-in-sset" : ""}" data-exblock="${ei}">
+      <button class="ex-foldbtn" data-exfold="${ei}:1" aria-expanded="false">
+        <span class="name">${o.tag ? `<span class="ex-tag">${o.tag}</span>` : ""}${esc(exName(ex))}</span>
+        <span class="s">${done}/${ex.sets.length} ✓</span><span class="chev">▸</span></button></div>`;
+  }
+  const menu = ui.exMenu === ex;
   const hint = lastHint(ex);
   const next = nextLoad(ex);
   const offer = next && ex.sets.some((s, i) => !s.done && s.weight < next[i]);
@@ -2508,11 +2567,16 @@ function exBlock(ex, ei, o) {
       </div>
       <div class="ex-ctrl">
         <button class="grip" data-drag="active:${ei}" title="↕">⠿</button>
-        <button class="ex-move" data-moveex="${ei}:up" ${ei === 0 ? "disabled" : ""}>▲</button>
-        <button class="ex-move" data-moveex="${ei}:down" ${ei === o.total - 1 ? "disabled" : ""}>▼</button>
-        <button class="ex-menu" data-rmex="${ei}">✕</button>
+        <button class="ex-more" data-exmenu="${ei}" aria-label="${esc(t("ex.menu"))}" aria-expanded="${menu}">⋯</button>
       </div>
     </div>
+    ${menu ? `<div class="ex-actions">
+      <button data-moveex="${ei}:up" ${ei === 0 ? "disabled" : ""}>▲ ${esc(t("ex.up"))}</button>
+      <button data-moveex="${ei}:down" ${ei === o.total - 1 ? "disabled" : ""}>▼ ${esc(t("ex.down"))}</button>
+      <button data-swapex="${ei}">${esc(t("active.swapex"))}</button>
+      <button class="danger" data-rmex="${ei}">${esc(t("ex.remove"))}</button>
+      ${complete ? `<button data-exfold="${ei}:0">${esc(t("ex.fold"))}</button>` : ""}
+    </div>` : ""}
     <table class="sets">
       <thead><tr><th class="n">${esc(t("sets.n"))}</th><th>${esc(t(isTimed(ex) ? "sets.secs" : "sets.reps"))}</th>
         <th>${esc(t("sets.weight"))}</th><th></th></tr></thead>
@@ -2521,7 +2585,6 @@ function exBlock(ex, ei, o) {
     <div class="set-actions">
       <button class="mini" data-addset="${ei}">${esc(t("set.add"))}</button>
       <button class="mini rm" data-rmset="${ei}">${esc(t("set.rm"))}</button>
-      <button class="mini" data-swapex="${ei}">${esc(t("active.swapex"))}</button>
       ${o.showRest ? `<button class="mini rest-set" data-restset="${ei}">${esc(t("rest.setting", { s: o.restSec }))}</button>` : ""}
     </div>
     ${ei < o.total - 1 ? `<button class="tpl-link ${ex.linkNext ? "on" : ""}" data-act-link="${ei}">${esc(t(ex.linkNext ? "ss.unlink" : "ss.link"))}</button>` : ""}
@@ -2545,7 +2608,7 @@ function stepper(field, ei, si, val, step) {
    `dot` est la couleur de la pastille au calendrier. `subs` liste les sous-types, le
    premier faisant office de défaut. */
 const ACTIVITIES = [
-  { id: "run",   dot: "#002147", subs: ["interval", "tempo", "steady"] },
+  { id: "run",   dot: "var(--steel)", subs: ["interval", "tempo", "steady"] },
   { id: "bike",  dot: "#8A97A3", subs: ["ride", "interval", "tempo"] },
   { id: "swim",  dot: "#3E7CB1", subs: ["interval", "steady"] },
   { id: "row",   dot: "#7A6C5D", subs: ["interval", "steady"] },
@@ -2750,16 +2813,54 @@ function viewAgenda() {
 
 /* ---------- Vue : historique ---------- */
 
+/** Journal par mois : le plus récent est déplié, les autres se résument à une ligne. */
 function viewHistory() {
-  const items = newestFirst(S.history)
-    .map(h => (h.kind === "cardio" ? histCardio(h) : histStrength(h))).join("");
+  const settingsBtn = `<button class="btn ghost" data-gosettings style="margin-top:18px">${esc(t("set.page"))}</button>`;
+  if (!S.history.length) {
+    return `<div class="empty"><b>${esc(t("hist.empty.title"))}</b>${esc(t("hist.empty.body"))}</div>${settingsBtn}`;
+  }
+  const kind = ui.hist.kind;
+  const list = newestFirst(S.history).filter(h => kind === "all" || (h.kind === "cardio") === (kind === "cardio"));
+  const months = new Map();
+  list.forEach(h => {
+    const k = h.date.slice(0, 7);
+    if (!months.has(k)) months.set(k, []);
+    months.get(k).push(h);
+  });
+  const newest = months.keys().next().value;
+  const blocks = [...months].map(([k, hs]) => {
+    const open = isMonthOpen(k, newest);
+    const km = hs.reduce((x, h) => x + (h.kind === "cardio" ? cardioDistance(h) || 0 : 0), 0);
+    const tons = hs.reduce((x, h) => x + tonnage(h), 0);
+    const sum = [tp("hist.count", hs.length),
+      !open && tons ? `${fmtNum(Math.round(tons))} kg·rep` : "",
+      !open && km ? `${fmtNum(km, km % 1 ? 1 : 0)} ${t("c.km")}` : ""].filter(Boolean).join(" · ");
+    const label = parseISO(k + "-01").toLocaleDateString(locale(), { month: "long", year: "numeric" });
+    return `<button class="fold" data-month="${k}" aria-expanded="${open}">
+        <span class="t">${esc(label)}</span><span class="s">${esc(sum)}</span><span class="chev">${open ? "▾" : "▸"}</span></button>
+      ${open ? hs.map(h => (h.kind === "cardio" ? histCardio(h) : histStrength(h))).join("") : ""}`;
+  }).join("");
+  const seg = [["all", "hist.all"], ["strength", "prog.strengthsessions"], ["cardio", "prog.cardiosessions"]].map(([k, key]) =>
+    `<button data-histkind="${k}" class="${kind === k ? "sel" : ""}">${esc(t(key))}</button>`).join("");
 
+  return `<div class="eyebrow">${esc(t("hist.eyebrow"))} · ${esc(tp("hist.count", list.length))}</div>
+    <h2 style="margin-bottom:14px">${esc(t("hist.title"))}</h2>
+    <div class="seg" style="margin-bottom:14px">${seg}</div>
+    ${blocks || `<div class="muted">${esc(t("hist.none"))}</div>`}
+    ${settingsBtn}`;
+}
+function isMonthOpen(k, newest) {
+  return ui.hist.months.has(k) ? ui.hist.months.get(k) : k === newest;
+}
+
+/* ---------- Vue : réglages et sauvegarde ---------- */
+
+function viewSettings() {
   const last = S.settings.lastExport
     ? t("data.lastexport", { d: fmtDateShort(isoDate(new Date(S.settings.lastExport))) })
     : t("data.neverexport");
 
   const dataBlock = `
-    <div class="divider"></div>
     <div class="eyebrow">${esc(t("data.title"))}</div>
     <div class="muted" style="font-family:var(--mono);font-size:12px;margin-bottom:10px">${esc(last)}</div>
     ${backupDue() ? `<div class="warn">${esc(backupAge() === null ? t("data.duenever") : t("data.due", { n: backupAge() }))}</div>` : ""}
@@ -2782,13 +2883,53 @@ function viewHistory() {
     </div>
     <input type="file" id="impfile" accept=".json,.txt,application/json,text/plain" style="display:none">`;
 
-  if (!S.history.length) {
-    return `<div class="empty"><b>${esc(t("hist.empty.title"))}</b>${esc(t("hist.empty.body"))}</div>${dataBlock}`;
-  }
+  const notifOn = typeof Notification !== "undefined" && Notification.permission === "granted";
+  const settings = `
+    <div class="divider"></div>
+    <div class="eyebrow">${esc(t("c.settings"))}</div>
+    <div class="card">
+      <div class="field">
+        <label>${esc(t("c.language"))}</label>
+        <div class="seg">${LANGS.map(l =>
+          `<button data-setlang="${l}" class="${lang === l ? "sel" : ""}">${l.toUpperCase()}</button>`).join("")}</div>
+      </div>
+      <div class="field">
+        <label>${esc(t("set.rest.default"))}</label>
+        <input type="text" inputmode="numeric" id="restdefault" value="${S.settings.restDefault}">
+      </div>
+      <div class="field">
+        <label>${esc(t("set.rest.auto"))}</label>
+        <div class="seg">
+          <button data-restauto="1" class="${S.settings.restAuto ? "sel" : ""}">${esc(t("set.on"))}</button>
+          <button data-restauto="0" class="${S.settings.restAuto ? "" : "sel"}">${esc(t("set.off"))}</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>${esc(t("set.steps"))}</label>
+        <div class="cgrid">${Object.keys(S.settings.steps).map(k => `<label class="cfield"><span>${esc(t(k === "bodyweight" ? "set.steps.added" : "eq." + k))}</span>
+          <input type="text" inputmode="decimal" data-step-eq="${k}" value="${S.settings.steps[k]}"></label>`).join("")}</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">${esc(t("set.steps.hint"))}</div>
+      </div>
+      <div class="field">
+        <label>${esc(t("set.sound"))}</label>
+        <div class="seg">
+          <button data-sound="1" class="${S.settings.sound ? "sel" : ""}">${esc(t("set.on"))}</button>
+          <button data-sound="0" class="${S.settings.sound ? "" : "sel"}">${esc(t("set.off"))}</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>${esc(t("set.notif"))}</label>
+        <div class="seg">
+          <button data-notif="1" class="${notifOn ? "sel" : ""}">${esc(t("set.on"))}</button>
+          <button data-notif="0" class="${notifOn ? "" : "sel"}">${esc(t("set.off"))}</button>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:6px">${esc(t("set.notif.hint"))}</div>
+      </div>
+    </div>`;
 
-  return `<div class="eyebrow">${esc(t("hist.eyebrow"))} · ${esc(tp("hist.count", S.history.length))}</div>
-    <h2 style="margin-bottom:14px">${esc(t("hist.title"))}</h2>
-    ${items}${dataBlock}`;
+  return `<h2 style="margin-bottom:18px">${esc(t("set.page"))}</h2>
+    ${dataBlock}
+    ${settings}`;
 }
 
 function histStrength(h) {
@@ -3233,6 +3374,11 @@ function barChart(id, labels, series, opts) {
 
 function viewTemplates() {
   const items = S.templates.map((tpl, ti) => {
+    const open = ui.tplOpen.has(tpl.id);
+    const head = `<button class="fold" data-tpl-fold="${ti}" aria-expanded="${open}"${tpl.archived ? ' style="opacity:.6"' : ""}>
+      <span class="t">${esc(tpl.name)}</span><span class="s">${esc(t("tpl.exs", { n: tpl.exercises.length }))}</span>
+      <span class="chev">${open ? "▾" : "▸"}</span></button>`;
+    if (!open) return head;
     const last = tpl.exercises.length - 1;
     const exs = tpl.exercises.map((e, ei) => `
       <div class="tpl-ex" data-tplblock="${ti}:${ei}">
@@ -3255,7 +3401,7 @@ function viewTemplates() {
         </div>
         ${ei < last ? `<button class="tpl-link ${e.linkNext ? "on" : ""}" data-tpl-link="${ti}:${ei}">${esc(t(e.linkNext ? "ss.unlink" : "ss.link"))}</button>` : ""}
       </div>`).join("");
-    return `<div class="card"${tpl.archived ? ' style="opacity:.55"' : ""}>
+    return `${head}<div class="card"${tpl.archived ? ' style="opacity:.55"' : ""}>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
         <input value="${esc(tpl.name)}" data-tpl-title="${ti}" style="flex:1;min-width:0;font-weight:700;font-size:16px;color:var(--text);background:transparent;border:none;border-bottom:2px solid var(--accent);padding:4px 0">
         <button class="mini" data-tpl-arch="${ti}" style="flex:none;padding:7px 12px">${esc(t(tpl.archived ? "tpl.unarchive" : "tpl.archive"))}</button>
@@ -3269,55 +3415,10 @@ function viewTemplates() {
     </div>`;
   }).join("");
 
-  const notifOn = typeof Notification !== "undefined" && Notification.permission === "granted";
-  const settings = `
-    <div class="divider"></div>
-    <div class="eyebrow">${esc(t("c.settings"))}</div>
-    <div class="card">
-      <div class="field">
-        <label>${esc(t("c.language"))}</label>
-        <div class="seg">${LANGS.map(l =>
-          `<button data-setlang="${l}" class="${lang === l ? "sel" : ""}">${l.toUpperCase()}</button>`).join("")}</div>
-      </div>
-      <div class="field">
-        <label>${esc(t("set.rest.default"))}</label>
-        <input type="text" inputmode="numeric" id="restdefault" value="${S.settings.restDefault}">
-      </div>
-      <div class="field">
-        <label>${esc(t("set.rest.auto"))}</label>
-        <div class="seg">
-          <button data-restauto="1" class="${S.settings.restAuto ? "sel" : ""}">${esc(t("set.on"))}</button>
-          <button data-restauto="0" class="${S.settings.restAuto ? "" : "sel"}">${esc(t("set.off"))}</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>${esc(t("set.steps"))}</label>
-        <div class="cgrid">${Object.keys(S.settings.steps).map(k => `<label class="cfield"><span>${esc(t(k === "bodyweight" ? "set.steps.added" : "eq." + k))}</span>
-          <input type="text" inputmode="decimal" data-step-eq="${k}" value="${S.settings.steps[k]}"></label>`).join("")}</div>
-        <div class="muted" style="font-size:12px;margin-top:6px">${esc(t("set.steps.hint"))}</div>
-      </div>
-      <div class="field">
-        <label>${esc(t("set.sound"))}</label>
-        <div class="seg">
-          <button data-sound="1" class="${S.settings.sound ? "sel" : ""}">${esc(t("set.on"))}</button>
-          <button data-sound="0" class="${S.settings.sound ? "" : "sel"}">${esc(t("set.off"))}</button>
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:0">
-        <label>${esc(t("set.notif"))}</label>
-        <div class="seg">
-          <button data-notif="1" class="${notifOn ? "sel" : ""}">${esc(t("set.on"))}</button>
-          <button data-notif="0" class="${notifOn ? "" : "sel"}">${esc(t("set.off"))}</button>
-        </div>
-        <div class="muted" style="font-size:12px;margin-top:6px">${esc(t("set.notif.hint"))}</div>
-      </div>
-    </div>`;
-
   return `<div class="eyebrow">${esc(t("tpl.eyebrow"))}</div>
     <h2 style="margin-bottom:14px">${esc(t("tpl.title"))}</h2>
     ${items}
-    <button class="btn ghost" data-tpl-new>${esc(t("tpl.new"))}</button>
-    ${settings}`;
+    <button class="btn ghost" data-tpl-new>${esc(t("tpl.new"))}</button>`;
 }
 
 /* ---------- Feuilles modales ---------- */
@@ -4156,6 +4257,8 @@ function bind() {
   const app = $("#app");
 
   document.querySelectorAll("#nav button").forEach(b => b.onclick = () => goTab(b.dataset.tab));
+  $("#setbtn").onclick = () => goTab("reglages");
+  app.querySelectorAll("[data-gosettings]").forEach(b => b.onclick = () => goTab("reglages"));
   $("#langbtn").onclick = () => setLang(LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]);
 
   /* -- Démarrage -- */
@@ -4210,6 +4313,7 @@ function bind() {
     const [ei, si] = b.dataset.done.split(":").map(Number);
     const set = S.active.exercises[ei].sets[si];
     set.done = !set.done;
+    if (!set.done) ui.exOpen.delete(S.active.exercises[ei]);
     DB.commit("active");
     /* Pas de minuteur quand on corrige une séance passée. */
     if (set.done && S.settings.restAuto && !S.active.editingId) {
@@ -4241,6 +4345,15 @@ function bind() {
   app.querySelectorAll("[data-rmex]").forEach(b => b.onclick = () => {
     if (!confirm(t("active.confirm.rmex"))) return;
     rearrange(S.active.exercises, a => a.splice(+b.dataset.rmex, 1)); DB.commit("active"); render();
+  });
+  app.querySelectorAll("[data-exmenu]").forEach(b => b.onclick = () => {
+    const ex = S.active.exercises[+b.dataset.exmenu];
+    ui.exMenu = ui.exMenu === ex ? null : ex; render();
+  });
+  app.querySelectorAll("[data-exfold]").forEach(b => b.onclick = () => {
+    const [ei, open] = b.dataset.exfold.split(":").map(Number);
+    ui.exOpen.set(S.active.exercises[ei], !!open);
+    ui.exMenu = null; render();
   });
   app.querySelectorAll("[data-moveex]").forEach(b => b.onclick = () => {
     const [ei, dir] = b.dataset.moveex.split(":");
@@ -4326,6 +4439,12 @@ function bind() {
   if (planopen) planopen.onclick = () => { ui.sheet = { type: "plan", date: ui.calDay }; render(); };
 
   /* -- Historique -- */
+  app.querySelectorAll("[data-histkind]").forEach(b => b.onclick = () => {
+    ui.hist.kind = b.dataset.histkind; render();
+  });
+  app.querySelectorAll("[data-month]").forEach(b => b.onclick = () => {
+    ui.hist.months.set(b.dataset.month, b.getAttribute("aria-expanded") !== "true"); render();
+  });
   app.querySelectorAll("[data-toggle]").forEach(el => el.onclick = () => {
     el.parentElement.querySelector(".hist-detail").classList.toggle("open");
   });
@@ -4395,9 +4514,14 @@ function bind() {
 }
 
 function bindTemplates(app) {
+  app.querySelectorAll("[data-tpl-fold]").forEach(b => b.onclick = () => {
+    const id = S.templates[+b.dataset.tplFold].id;
+    if (!ui.tplOpen.delete(id)) ui.tplOpen.add(id);
+    render();
+  });
   app.querySelectorAll("[data-tpl-title]").forEach(i => i.onchange = () => {
     S.templates[+i.dataset.tplTitle].name = i.value.trim() || t("tpl.newname");
-    DB.commit("templates");
+    DB.commit("templates"); render();
   });
   app.querySelectorAll("[data-tpl-name]").forEach(i => i.onchange = () => {
     const [ti, ei] = i.dataset.tplName.split(":").map(Number);
@@ -4476,8 +4600,10 @@ function bindTemplates(app) {
     S.settings.rmFormula = rmf.value; DB.commit("settings"); render();
   };
 
-  app.querySelectorAll("[data-swapex]").forEach(b => b.onclick = () =>
-    openLibrary({ kind: "swap", ei: +b.dataset.swapex }));
+  app.querySelectorAll("[data-swapex]").forEach(b => b.onclick = () => {
+    ui.exMenu = null;
+    openLibrary({ kind: "swap", ei: +b.dataset.swapex });
+  });
   app.querySelectorAll("[data-tpl-arch]").forEach(b => b.onclick = () => {
     const tpl = S.templates[+b.dataset.tplArch];
     if (!tpl) return;
@@ -4506,8 +4632,10 @@ function bindTemplates(app) {
   });
   const nw = app.querySelector("[data-tpl-new]");
   if (nw) nw.onclick = () => {
+    const id = genId();
+    ui.tplOpen.add(id);
     S.templates.push({
-      id: genId(), name: t("tpl.newname"),
+      id, name: t("tpl.newname"),
       exercises: [{ libId: null, name: t("tpl.newex"), sets: 3, reps: 10, weight: 0, rest: null }],
     });
     DB.commit("templates"); render();
@@ -5326,7 +5454,7 @@ function atlasSelfTest() {
   eq("ACT_MAP : « VTT » d'un vieil export reste lisible",
     DB.normEntry({ kind: "cardio", activity: "VTT" }).activity, "bike");
   eq("Chaque activité a au moins un sous-type et une couleur",
-    ACTIVITIES.every(a => a.subs.length > 0 && /^#/.test(a.dot)), true);
+    ACTIVITIES.every(a => a.subs.length > 0 && /^(#|var)/.test(a.dot)), true);
 
   /* -- Bibliothèque -- */
   eq("Bibliothèque : identifiants uniques", new Set(LIBRARY.map(x => x.id)).size, LIBRARY.length);

@@ -31,9 +31,13 @@ Ouvrir <https://henri421.github.io/Atlas/>, puis :
 | --- | --- |
 | **Séance** | Démarrer une séance depuis un modèle, à blanc, ou répéter la dernière. Saisie série par série. Enregistre aussi les sorties course et VTT. |
 | **Agenda** | Calendrier mensuel : pastilles des séances réalisées, planification à une date future, lancement le jour venu. |
-| **Historique** | Journal de tout ce qui a été fait, du plus récent au plus ancien, avec le détail des séries. Contient aussi **Sauvegarde et transfert** : export JSON et CSV, import. |
+| **Historique** | Journal de tout ce qui a été fait, du plus récent au plus ancien, avec le détail des séries. Classé par mois, avec un filtre musculation ou cardio. |
 | **Progrès** | Récapitulatif de la semaine, records par exercice avec 1RM estimé, journal du poids de corps. |
-| **Modèles** | Éditeur de modèles, bibliothèque d'exercices, réglages. |
+| **Modèles** | Éditeur de modèles, bibliothèque d'exercices. Toucher un modèle le déplie. |
+
+La roue dentée **⚙**, en haut à droite, ouvre **Réglages et sauvegarde** : exports, import,
+consigne pour une IA, repos, pas de progression, son et notifications. L'affichage sombre suit
+le réglage du téléphone.
 
 ### Saisir une séance
 
@@ -51,6 +55,10 @@ suivant », sous l'exercice — le bouton existe aussi bien dans l'éditeur de m
 pleine séance ; le même bouton délie.
 
 En bas de séance : l'effort perçu (RPE, de 1 à 10), une note libre, puis **Terminer**.
+
+**Exercice terminé.** Une fois toutes ses séries validées, il se replie sur une ligne ; un
+appui le rouvre. Le bouton « ⋯ » d'un exercice permet de le monter, le descendre, le changer
+ou le retirer.
 
 **Charge suivante.** Quand toutes les séries de la dernière fois ont atteint les répétitions
 visées, un lien sous l'exercice propose la charge du cran suivant. Un appui l'applique aux
@@ -106,7 +114,7 @@ Le stockage du navigateur peut être vidé sans avertissement. **Sur iOS, le sys
 les données d'une application web après quelques semaines sans ouverture.** Il n'existe
 aucune copie ailleurs : sans export, les données sont perdues définitivement.
 
-Onglet **Historique** → **Sauvegarde et transfert** :
+Roue dentée **⚙** → **Réglages et sauvegarde** :
 
 - **Exporter JSON** — sauvegarde complète et réimportable. C'est celle qui compte.
 - **Exporter CSV** — à plat, pour un tableur ou une analyse. Il ne se réimporte pas : il ne
@@ -133,7 +141,7 @@ L'application affiche la date du dernier export et la réclame au-delà de deux 
 Cette section s'adresse à un assistant à qui l'on confie soit la rédaction d'un plan
 d'entraînement à importer dans Atlas, soit la lecture d'un export.
 
-> **Depuis l'application**, onglet Historique, sous Sauvegarde et transfert : « Copier la
+> **Depuis l'application**, roue dentée ⚙, Réglages et sauvegarde : « Copier la
 > consigne pour une IA » met le texte dans le presse-papier, « Télécharger la consigne
 > (.md) » enregistre le même contenu en fichier `atlas_prompt_<langue>.md`, à joindre en
 > pièce jointe si l'assistant l'accepte. C'est une version condensée de ce qui suit, dans
