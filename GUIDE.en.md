@@ -49,11 +49,18 @@ the template editor and in the running session alike; the same button unlinks th
 
 At the bottom: perceived effort (RPE, 1 to 10), a free note, then **Save**.
 
+**Next load.** When every set last time reached the target reps, a link under the exercise
+offers the next increment. One tap applies it to the remaining sets; otherwise nothing
+changes. The increment is set per equipment in the settings.
+
 ### Planning
 
 In Agenda, pick a day, then "Plan a session": either a strength template or a cardio outing.
 The planned session shows on the calendar and in the Session tab on the day; starting it
 flips its status from planned to completed.
+
+**Missed session.** A session planned within the last 14 days and never done shows up in the
+Session tab, with a "Move" button to pick a new date.
 
 ## 4. What the app computes
 
@@ -66,6 +73,9 @@ flips its status from planned to completed.
   dumbbell, so volume counts both. Barbell, machine and kettlebell values are already the
   total load. Three exercises use a single dumbbell held with both hands (pullover,
   overhead triceps extension, Russian twist) and are not doubled.
+- **Pull-ups and dips**: the latest known weigh-in is added to the recorded load, in volume as
+  in estimated 1RM. Keep recording the added weight only. With no weigh-in at all, these
+  exercises are tracked in reps.
 - **Push/pull balance**: presses and raises over rows, pulldowns and rear delts. Arms,
   traps and deadlifts are left out.
 - **Dashboard** — Progress tab: current week, what is coming up, trends by week, month or
@@ -96,6 +106,10 @@ data is gone for good.
 - **Export JSON** — a complete, re-importable backup. This is the one that matters.
 - **Export CSV** — flat, for a spreadsheet or analysis. It cannot be re-imported, so it does
   not count as a backup.
+- **CSV for Excel (fr)**: the same content, with semicolons and decimal commas, for a French
+  Excel.
+- **Share**: sends the backup through the phone's share menu, where the browser allows it.
+  Depending on the browser the file ends in `.json` or `.txt`; both can be re-imported.
 - **Paste a plan from an AI** — paste the JSON an assistant returned, with no file in
   between. ```` ```json ```` fences and surrounding prose are ignored.
 - **Import a JSON file** — a backup or a plan: the same button reads both.
@@ -136,7 +150,8 @@ A full JSON export looks like this:
   "history":    [ /* completed sessions */ ],
   "planned":    [ /* planned sessions */ ],
   "bodyweight": [ { "date": "2026-07-30", "value": 78.4 } ],
-  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley" }
+  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley",
+                  "steps": { "barbell": 2.5, "dumbbell": 2, "kettlebell": 4, "machine": 5, "bodyweight": 2.5 } }
 }
 ```
 

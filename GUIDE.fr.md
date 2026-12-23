@@ -52,11 +52,18 @@ pleine séance ; le même bouton délie.
 
 En bas de séance : l'effort perçu (RPE, de 1 à 10), une note libre, puis **Terminer**.
 
+**Charge suivante.** Quand toutes les séries de la dernière fois ont atteint les répétitions
+visées, un lien sous l'exercice propose la charge du cran suivant. Un appui l'applique aux
+séries restantes ; sinon rien ne change. Le pas se règle par matériel dans les réglages.
+
 ### Planifier
 
 Dans l'Agenda, choisir un jour, puis « Planifier une séance » : un modèle de musculation ou
 une sortie cardio. La séance planifiée apparaît sur le calendrier et dans l'onglet Séance le
 jour venu ; la lancer bascule son statut de planifiée à réalisée.
+
+**Séance manquée.** Une séance prévue dans les 14 derniers jours et jamais faite apparaît
+dans l'onglet Séance, avec un bouton « Reporter » pour choisir une nouvelle date.
 
 ## 4. Ce que l'application calcule
 
@@ -70,6 +77,9 @@ jour venu ; la lancer bascule son statut de planifiée à réalisée.
   haltère : le volume compte donc les deux. À la barre, à la machine et à la kettlebell,
   la valeur notée est déjà la charge totale. Trois exercices se font avec un seul haltère
   tenu à deux mains (pull-over, extension nuque, Russian twist) et ne comptent pas double.
+- **Tractions et dips** : la dernière pesée connue s'ajoute à la charge notée, dans le volume
+  comme dans le 1RM estimé. La charge à noter reste le lest seul. Sans aucune pesée, ces
+  exercices se suivent en répétitions.
 - **Équilibre poussée/tirage** : développés et élévations rapportés aux tirages et à
   l'arrière d'épaule. Bras, trapèzes et soulevé de terre n'y entrent pas.
 - **Tableau de bord** — onglet Progrès : semaine en cours, prochaine échéance, tendances
@@ -101,6 +111,10 @@ Onglet **Historique** → **Sauvegarde et transfert** :
 - **Exporter JSON** — sauvegarde complète et réimportable. C'est celle qui compte.
 - **Exporter CSV** — à plat, pour un tableur ou une analyse. Il ne se réimporte pas : il ne
   compte pas comme sauvegarde.
+- **CSV pour Excel (fr)** : le même contenu, avec point-virgule et virgule décimale.
+- **Partager** : envoie la sauvegarde par le menu de partage du téléphone (fichiers, courriel,
+  messagerie), quand le navigateur le permet. Selon le navigateur, le fichier porte
+  l'extension `.json` ou `.txt` ; les deux se réimportent.
 - **Coller un plan d'IA** — colle directement le JSON renvoyé par un assistant, sans
   passer par un fichier. Les balises ```` ```json ```` et le texte autour sont ignorés.
 - **Importer un fichier JSON** — une sauvegarde comme un plan : le même bouton lit les
@@ -143,7 +157,8 @@ Un export JSON complet a cette forme :
   "history":    [ /* séances réalisées */ ],
   "planned":    [ /* séances planifiées */ ],
   "bodyweight": [ { "date": "2026-07-30", "value": 78.4 } ],
-  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley" }
+  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley",
+                  "steps": { "barbell": 2.5, "dumbbell": 2, "kettlebell": 4, "machine": 5, "bodyweight": 2.5 } }
 }
 ```
 

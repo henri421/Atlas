@@ -51,11 +51,18 @@ sessione; lo stesso pulsante scollega.
 
 In fondo: lo sforzo percepito (RPE, da 1 a 10), una nota libera, poi **Salva**.
 
+**Carico successivo.** Quando tutte le serie dell'ultima volta hanno raggiunto le ripetizioni
+previste, un link sotto l'esercizio propone l'incremento successivo. Un tocco lo applica alle
+serie rimanenti; altrimenti nulla cambia. L'incremento si regola per attrezzo.
+
 ### Pianificare
 
 Nell'Agenda, scegliere un giorno, poi «Pianifica una sessione»: una scheda di pesi o
 un'uscita cardio. La sessione pianificata compare sul calendario e nella scheda Sessione il
 giorno stesso; avviarla ne cambia lo stato da pianificata a svolta.
+
+**Sessione saltata.** Una sessione prevista negli ultimi 14 giorni e mai svolta compare nella
+scheda Sessione, con un pulsante « Rinvia » per scegliere una nuova data.
 
 ## 4. Cosa calcola l'applicazione
 
@@ -69,6 +76,9 @@ giorno stesso; avviarla ne cambia lo stato da pianificata a svolta.
   **un** manubrio: il volume li conta quindi entrambi. Con bilanciere, macchina e
   kettlebell il valore annotato è già il carico totale. Tre esercizi usano un solo manubrio
   tenuto a due mani (pullover, French press con manubrio, Russian twist) e non contano doppio.
+- **Trazioni e dip**: l'ultima pesata nota si somma al carico annotato, nel volume come nel 1RM
+  stimato. Va annotata solo la zavorra. Senza alcuna pesata, questi esercizi si seguono in
+  ripetizioni.
 - **Equilibrio spinta/trazione**: spinte e alzate rapportate a tirate e deltoide
   posteriore. Braccia, trapezi e stacchi restano fuori.
 - **Cruscotto** — scheda Progressi: settimana in corso, prossimo impegno, tendenze per
@@ -100,6 +110,10 @@ Scheda **Storico** → **Backup e trasferimento**:
 - **Esporta JSON** — backup completo e reimportabile. È quello che conta.
 - **Esporta CSV** — in forma piatta, per un foglio di calcolo o un'analisi. Non si può reimportare:
   non vale come backup.
+- **CSV per Excel (fr)**: lo stesso contenuto, con punto e virgola e virgola decimale, per un
+  Excel francese.
+- **Condividi**: invia il backup dal menu di condivisione del telefono, se il browser lo
+  consente. Il file termina in `.json` o `.txt` secondo il browser; entrambi si reimportano.
 - **Incolla un piano di un'IA** — incolla direttamente il JSON restituito da un
   assistente, senza passare da un file. I delimitatori ```` ```json ```` e il testo attorno
   vengono ignorati.
@@ -141,7 +155,8 @@ Un'esportazione JSON completa ha questa forma:
   "history":    [ /* sessioni svolte */ ],
   "planned":    [ /* sessioni pianificate */ ],
   "bodyweight": [ { "date": "2026-07-30", "value": 78.4 } ],
-  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley" }
+  "settings":   { "restDefault": 90, "restAuto": true, "sound": true, "rmFormula": "epley",
+                  "steps": { "barbell": 2.5, "dumbbell": 2, "kettlebell": 4, "machine": 5, "bodyweight": 2.5 } }
 }
 ```
 

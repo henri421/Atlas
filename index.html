@@ -512,6 +512,8 @@ const DB = (() => {
     /* Formule d'affichage du calculateur. Le suivi dans le temps, lui, reste sur Epley
        quoi qu'il arrive : changer de formule en cours de route déformerait la tendance. */
     rmFormula: "epley",
+    /* Pas de progression par matériel, en kg. 0 coupe la suggestion. `bodyweight` : lest. */
+    steps: { barbell: 2.5, dumbbell: 2, kettlebell: 4, machine: 5, bodyweight: 2.5 },
     lastExport: null,    // ISO
   };
 
@@ -598,6 +600,11 @@ const DB = (() => {
     const x = { ...DEFAULT_SETTINGS, ...(raw || {}) };
     const rest = parseInt(x.restDefault, 10);
     x.restDefault = isFinite(rest) ? clamp(rest, 0, 900) : DEFAULT_SETTINGS.restDefault;
+    const steps = x.steps && typeof x.steps === "object" ? x.steps : {};
+    x.steps = Object.fromEntries(Object.entries(DEFAULT_SETTINGS.steps).map(([k, def]) => {
+      const v = numFR(steps[k]);
+      return [k, v == null ? def : clamp(v, 0, 50)];
+    }));
     x.restAuto = !!x.restAuto;
     x.sound = !!x.sound;
     if (x.rmFormula !== "avg" && !RM_KEYS.includes(x.rmFormula)) x.rmFormula = "epley";
@@ -845,6 +852,7 @@ const I18N = {
     "set.add": "+ Série", "set.rm": "– Série",
     "last.hint": "dernière fois : {s}×{r} à {w} kg",
     "last.hint.bw": "dernière fois : {s}×{r} au poids du corps",
+    "next.offer": "↑ Objectif atteint : passer à {w} kg × {r}",
     "last.none": "premier passage sur cet exercice",
 
     "foot.title": "Progression", "foot.sets": "{d}/{t} séries · {v} kg·rep",
@@ -887,6 +895,7 @@ const I18N = {
     "hist.volume": "Volume : {v} kg·rep", "hist.nodata": "Aucune donnée",
     "hist.confirm.del": "Supprimer définitivement cette séance ?",
 
+    "data.share": "Partager", "data.expexcel": "CSV pour Excel (fr)",
     "data.title": "Sauvegarde, plans et transfert", "data.expjson": "Export JSON", "data.expcsv": "Export CSV",
     "data.import": "Importer un fichier JSON",
     "data.lastexport": "Dernier export : {d}", "data.neverexport": "Aucun export effectué",
@@ -938,6 +947,7 @@ const I18N = {
     "cal.planned": "Prévu", "cal.done": "Réalisé", "cal.nothing": "Rien ce jour-là.",
     "cal.plan.title": "Planifier au {d}", "cal.plan.strength": "Musculation", "cal.plan.cardio": "Cardio",
     "cal.plan.add": "+ Planifier une séance",
+    "start.missed": "Séances manquées", "cal.missed": "Manquée", "cal.move": "Reporter", "cal.newdate": "Nouvelle date", "cal.moved": "Reportée au {d}",
     "cal.planned.ok": "Séance planifiée ✓",
     "cal.confirm.rm": "Retirer cette séance planifiée ?",
     "cal.notpl": "Le modèle de cette séance n'existe plus.",
@@ -960,6 +970,7 @@ const I18N = {
     "prog.bw.saved": "Poids enregistré ✓", "prog.bw.delta": "{d} kg en {n} jours",
     "prog.records.title": "Records par exercice",
     "prog.records.empty": "Enregistre quelques séances : tes records apparaîtront ici.",
+    "prog.withbody": "poids du corps compris",
     "prog.best": "meilleure série", "prog.e1rm": "1RM estimé",
     "prog.trend.up": "en hausse", "prog.trend.down": "en baisse", "prog.trend.flat": "stable",
     "prog.trend.new": "nouveau",
@@ -988,6 +999,8 @@ const I18N = {
     "rm.tracking": "Le suivi dans le temps reste calculé avec Epley, quelle que soit la formule choisie ici : changer de formule en cours de route déformerait la tendance.",
 
     "set.rest.default": "Repos par défaut (s)", "set.rest.auto": "Minuteur au clic sur ✓",
+    "set.steps": "Pas de progression (kg)", "set.steps.added": "Lest",
+    "set.steps.hint": "Proposé quand toutes les séries de la dernière fois ont atteint les répétitions visées. Par haltère pour les haltères. 0 : pas de suggestion.",
     "set.sound": "Bip de fin de repos",
     "set.notif": "Notification de fin de repos",
     "set.notif.hint": "Prévient même si l'écran est éteint, quand le navigateur le permet. Sur iPhone en application web, l'alerte hors application n'est pas garantie.",
@@ -1046,6 +1059,7 @@ const I18N = {
     "set.add": "+ Set", "set.rm": "– Set",
     "last.hint": "last time: {s}×{r} at {w} kg",
     "last.hint.bw": "last time: {s}×{r} bodyweight",
+    "next.offer": "↑ Target reached: go to {w} kg × {r}",
     "last.none": "first time on this exercise",
 
     "foot.title": "Progress", "foot.sets": "{d}/{t} sets · {v} kg·rep",
@@ -1088,6 +1102,7 @@ const I18N = {
     "hist.volume": "Volume: {v} kg·rep", "hist.nodata": "No data",
     "hist.confirm.del": "Permanently delete this session?",
 
+    "data.share": "Share", "data.expexcel": "CSV for Excel (fr)",
     "data.title": "Backup, plans & transfer", "data.expjson": "Export JSON", "data.expcsv": "Export CSV",
     "data.import": "Import a JSON file",
     "data.lastexport": "Last export: {d}", "data.neverexport": "No export yet",
@@ -1139,6 +1154,7 @@ const I18N = {
     "cal.planned": "Planned", "cal.done": "Completed", "cal.nothing": "Nothing on that day.",
     "cal.plan.title": "Plan for {d}", "cal.plan.strength": "Strength", "cal.plan.cardio": "Cardio",
     "cal.plan.add": "+ Plan a session",
+    "start.missed": "Missed sessions", "cal.missed": "Missed", "cal.move": "Move", "cal.newdate": "New date", "cal.moved": "Moved to {d}",
     "cal.planned.ok": "Session planned ✓",
     "cal.confirm.rm": "Remove this planned session?",
     "cal.notpl": "This session's template no longer exists.",
@@ -1161,6 +1177,7 @@ const I18N = {
     "prog.bw.saved": "Weight saved ✓", "prog.bw.delta": "{d} kg in {n} days",
     "prog.records.title": "Records per exercise",
     "prog.records.empty": "Log a few sessions and your records will appear here.",
+    "prog.withbody": "bodyweight included",
     "prog.best": "best set", "prog.e1rm": "estimated 1RM",
     "prog.trend.up": "trending up", "prog.trend.down": "trending down", "prog.trend.flat": "steady",
     "prog.trend.new": "new",
@@ -1189,6 +1206,8 @@ const I18N = {
     "rm.tracking": "Tracking over time always uses Epley, whichever formula is picked here: switching mid-course would distort the trend.",
 
     "set.rest.default": "Default rest (s)", "set.rest.auto": "Start timer on ✓",
+    "set.steps": "Load increment (kg)", "set.steps.added": "Added weight",
+    "set.steps.hint": "Offered when every set last time reached the target reps. Per dumbbell for dumbbells. 0: no suggestion.",
     "set.sound": "Beep when rest ends",
     "set.notif": "Notification when rest ends",
     "set.notif.hint": "Alerts you even with the screen off, where the browser allows it. On iPhone as a web app, an alert outside the app is not guaranteed.",
@@ -1247,6 +1266,7 @@ const I18N = {
     "set.add": "+ Serie", "set.rm": "– Serie",
     "last.hint": "ultima volta: {s}×{r} a {w} kg",
     "last.hint.bw": "ultima volta: {s}×{r} a corpo libero",
+    "next.offer": "↑ Obiettivo raggiunto: passare a {w} kg × {r}",
     "last.none": "prima volta su questo esercizio",
 
     "foot.title": "Avanzamento", "foot.sets": "{d}/{t} serie · {v} kg·rip",
@@ -1289,6 +1309,7 @@ const I18N = {
     "hist.volume": "Volume: {v} kg·rip", "hist.nodata": "Nessun dato",
     "hist.confirm.del": "Eliminare definitivamente questa sessione?",
 
+    "data.share": "Condividi", "data.expexcel": "CSV per Excel (fr)",
     "data.title": "Backup, piani e trasferimento", "data.expjson": "Esporta JSON", "data.expcsv": "Esporta CSV",
     "data.import": "Importa un file JSON",
     "data.lastexport": "Ultima esportazione: {d}", "data.neverexport": "Nessuna esportazione effettuata",
@@ -1340,6 +1361,7 @@ const I18N = {
     "cal.planned": "In programma", "cal.done": "Svolto", "cal.nothing": "Niente in questo giorno.",
     "cal.plan.title": "Pianifica il {d}", "cal.plan.strength": "Pesi", "cal.plan.cardio": "Cardio",
     "cal.plan.add": "+ Pianifica una sessione",
+    "start.missed": "Sessioni saltate", "cal.missed": "Saltata", "cal.move": "Rinvia", "cal.newdate": "Nuova data", "cal.moved": "Rinviata al {d}",
     "cal.planned.ok": "Sessione pianificata ✓",
     "cal.confirm.rm": "Rimuovere questa sessione pianificata?",
     "cal.notpl": "La scheda di questa sessione non esiste più.",
@@ -1362,6 +1384,7 @@ const I18N = {
     "prog.bw.saved": "Peso salvato ✓", "prog.bw.delta": "{d} kg in {n} giorni",
     "prog.records.title": "Record per esercizio",
     "prog.records.empty": "Registra qualche sessione: i tuoi record appariranno qui.",
+    "prog.withbody": "peso corporeo incluso",
     "prog.best": "serie migliore", "prog.e1rm": "1RM stimato",
     "prog.trend.up": "in crescita", "prog.trend.down": "in calo", "prog.trend.flat": "stabile",
     "prog.trend.new": "nuovo",
@@ -1390,6 +1413,8 @@ const I18N = {
     "rm.tracking": "Il monitoraggio nel tempo resta calcolato con Epley, qualunque formula sia scelta qui: cambiarla in corsa deformerebbe la tendenza.",
 
     "set.rest.default": "Recupero predefinito (s)", "set.rest.auto": "Timer al tocco di ✓",
+    "set.steps": "Incremento di carico (kg)", "set.steps.added": "Zavorra",
+    "set.steps.hint": "Proposto quando tutte le serie dell'ultima volta hanno raggiunto le ripetizioni previste. Per manubrio con i manubri. 0: nessun suggerimento.",
     "set.sound": "Bip a fine recupero",
     "set.notif": "Notifica a fine recupero",
     "set.notif.hint": "Avvisa anche a schermo spento, dove il browser lo consente. Su iPhone come applicazione web, l'avviso fuori dall'app non è garantito.",
@@ -1428,6 +1453,7 @@ function locale() { return LOCALES[lang] || "fr-FR"; }
    Attributs facultatifs :
      u: "s"      l'effort se compte en secondes et non en répétitions (gainage, chaise) ;
      one: true   un seul haltère, tenu à deux mains : la charge ne compte pas double ;
+     bw: true    le corps entier est soulevé : la dernière pesée s'ajoute à la charge ;
      mv          sens du mouvement, quand il ne découle pas du muscle principal.
    Ne jamais renommer ni retirer un `id` : l'historique s'y rattache.
    L'élastique est volontairement exclu (cahier des charges).
@@ -1449,7 +1475,7 @@ const LIBRARY = [
   { id: "cable_crossover",  eq: "machine",    mg: "chest", sub: "chest", fr: "Poulie vis-à-vis",           en: "Cable crossover",         it: "Croci ai cavi" },
   { id: "pushup",           eq: "bodyweight", mg: "chest", sub: "chest", fr: "Pompes",                     en: "Push-up",                 it: "Piegamenti" },
   { id: "decline_pushup",   eq: "bodyweight", mg: "chest", sub: "chest", fr: "Pompes déclinées",           en: "Decline push-up",         it: "Piegamenti declinati" },
-  { id: "chest_dip",        eq: "bodyweight", mg: "chest", sub: "chest", fr: "Dips poitrine",              en: "Chest dip",               it: "Dip per pettorali" },
+  { id: "chest_dip",        eq: "bodyweight", mg: "chest", sub: "chest", fr: "Dips poitrine",              en: "Chest dip",               it: "Dip per pettorali", bw: true },
   { id: "floor_press_kb",   eq: "kettlebell", mg: "chest", sub: "chest", fr: "Développé au sol kettlebell",en: "Kettlebell floor press",  it: "Floor press con kettlebell" },
   { id: "incline_press_m",  eq: "machine",    mg: "chest", sub: "chest", fr: "Presse inclinée machine",    en: "Incline chest press machine", it: "Chest press inclinata" },
   { id: "incline_fly_db",   eq: "dumbbell",   mg: "chest", sub: "chest", fr: "Écarté incliné",             en: "Incline dumbbell fly",     it: "Croci su panca inclinata" },
@@ -1467,8 +1493,8 @@ const LIBRARY = [
   { id: "face_pull",        eq: "machine",    mg: "back", sub: "upback", fr: "Face pull",                   en: "Face pull",               it: "Face pull" },
   { id: "straight_arm_pd",  eq: "machine",    mg: "back", sub: "lats", fr: "Tirage bras tendus",          en: "Straight-arm pulldown",   it: "Pulldown a braccia tese" },
   { id: "t_bar_row",        eq: "machine",    mg: "back", sub: "upback", fr: "Rowing T-bar",                en: "T-bar row",               it: "Rematore a T" },
-  { id: "pullup",           eq: "bodyweight", mg: "back", sub: "lats", fr: "Tractions pronation",         en: "Pull-up",                 it: "Trazioni prone" },
-  { id: "chinup",           eq: "bodyweight", mg: "back", sub: "lats", fr: "Tractions supination",        en: "Chin-up",                 it: "Trazioni supine" },
+  { id: "pullup",           eq: "bodyweight", mg: "back", sub: "lats", fr: "Tractions pronation",         en: "Pull-up",                 it: "Trazioni prone", bw: true },
+  { id: "chinup",           eq: "bodyweight", mg: "back", sub: "lats", fr: "Tractions supination",        en: "Chin-up",                 it: "Trazioni supine", bw: true },
   { id: "inverted_row",     eq: "bodyweight", mg: "back", sub: "upback", fr: "Rowing australien",           en: "Inverted row",            it: "Rematore inverso" },
   { id: "back_extension",   eq: "bodyweight", mg: "back", sub: "lowback", fr: "Extension lombaire",          en: "Back extension",          it: "Iperestensioni" },
   { id: "kb_row",           eq: "kettlebell", mg: "back", sub: "upback", fr: "Rowing kettlebell",           en: "Kettlebell row",          it: "Rematore con kettlebell" },
@@ -1508,7 +1534,7 @@ const LIBRARY = [
   { id: "rope_pushdown",    eq: "machine",    mg: "arms", sub: "triceps", fr: "Corde triceps",               en: "Rope pushdown",           it: "Push down con corda" },
   { id: "preacher_curl_m",  eq: "machine",    mg: "arms", sub: "biceps", fr: "Curl pupitre machine",        en: "Preacher curl machine",   it: "Curl alla panca Scott" },
   { id: "cable_curl",       eq: "machine",    mg: "arms", sub: "biceps", fr: "Curl poulie basse",           en: "Cable curl",              it: "Curl ai cavi" },
-  { id: "triceps_dip",      eq: "bodyweight", mg: "arms", sub: "triceps", fr: "Dips triceps",                en: "Triceps dip",             it: "Dip per tricipiti" },
+  { id: "triceps_dip",      eq: "bodyweight", mg: "arms", sub: "triceps", fr: "Dips triceps",                en: "Triceps dip",             it: "Dip per tricipiti", bw: true },
   { id: "diamond_pushup",   eq: "bodyweight", mg: "arms", sub: "triceps", fr: "Pompes diamant",              en: "Diamond push-up",         it: "Piegamenti diamante" },
   { id: "kb_curl",          eq: "kettlebell", mg: "arms", sub: "biceps", fr: "Curl kettlebell",             en: "Kettlebell curl",         it: "Curl con kettlebell" },
   { id: "preacher_curl_ez", eq: "barbell",    mg: "arms", sub: "biceps", fr: "Curl pupitre barre EZ",      en: "EZ-bar preacher curl",     it: "Curl EZ alla panca Scott" },
@@ -1705,12 +1731,26 @@ function lastPerformance(ex) {
     for (const e of h.exercises) {
       if (exKey(e) !== key || !e.sets.length) continue;
       const done = e.sets.filter(s => s.done);
-      const perf = { date: h.date, sets: (done.length ? done : e.sets).map(s => ({ reps: s.reps, weight: s.weight })) };
+      const perf = { date: h.date, complete: done.length === e.sets.length, sets: (done.length ? done : e.sets).map(s => ({ reps: s.reps, weight: s.weight })) };
       if (done.length) return perf;
       fallback = fallback || perf;
     }
   }
   return fallback;
+}
+
+/** Progression double : quand toutes les séries de la dernière fois ont atteint les
+    répétitions visées, proposer un cran de plus. Rien n'est appliqué sans un appui, et
+    rien n'est proposé sur un effort tenu, sans charge ou quand le pas vaut zéro.
+    Rend les charges série par série, ce qui conserve une pyramide. */
+function nextLoad(ex) {
+  if ((S.active && S.active.editingId) || isTimed(ex) || !(ex.reps > 0)) return null;
+  const lib = LIB_BY_ID[ex.libId];
+  const step = S.settings.steps[lib ? lib.eq : "barbell"] || 0;
+  const perf = step > 0 ? lastPerformance(ex) : null;
+  if (!perf || !perf.complete || perf.sets.length < ex.sets.length) return null;
+  if (!perf.sets.every(s => s.reps >= ex.reps && s.weight > 0)) return null;
+  return ex.sets.map((_, i) => round(perf.sets[i].weight + step));
 }
 
 /** « 8×62,5 », « 12 » au poids du corps, « 45 s » pour un effort tenu. */
@@ -1741,9 +1781,11 @@ function epley(weight, reps) {
     Sans cette distinction, tout le poids de corps valait 0 kg et passait pour stagnant. */
 function metricOf(ex, sets) {
   if (isTimed(ex)) return "s";
-  return sets.some(s => s.weight > 0) ? "kg" : "reps";
+  return bodyLoad(ex) > 0 || sets.some(s => s.weight > 0) ? "kg" : "reps";
 }
-function scoreOf(metric, s) { return metric === "kg" ? epley(s.weight, s.reps) : s.reps; }
+function scoreOf(metric, s, ex, iso) {
+  return metric === "kg" ? epley(s.weight + bodyLoad(ex, iso), s.reps) : s.reps;
+}
 function fmtScore(metric, v) {
   if (metric === "kg") return `${fmtNum(v, 1)} ${t("c.kg")}`;
   return metric === "s" ? `${fmtNum(v)} ${t("c.sec")}` : `${fmtNum(v)} ${t("sets.reps").toLowerCase()}`;
@@ -1780,7 +1822,7 @@ function computeRecords() {
     const byDate = new Map();
     let best = null;
     rec.days.forEach(({ date, s }) => {
-      const score = scoreOf(metric, s);
+      const score = scoreOf(metric, s, rec.ex, date);
       byDate.set(date, Math.max(byDate.get(date) || 0, score));
       if (!best || score > best.score || (score === best.score && s.weight > best.weight)) {
         best = { reps: s.reps, weight: s.weight, score, e1rm: metric === "kg" ? score : 0, date };
@@ -1874,21 +1916,33 @@ function loadFactor(ex) {
   if (lib && lib.u === "s") return 0;      // des secondes × des kilos ne font pas un volume
   return lib && lib.eq === "dumbbell" && !lib.one ? 2 : 1;
 }
+/** Poids du corps à une date : la dernière pesée connue ce jour-là, à défaut la première
+    qui suit. 0 sans aucune pesée : ces exercices se suivent alors en répétitions. */
+function bodyweightAt(iso) {
+  const list = bodyweightSeries();
+  if (!list.length) return 0;
+  return (list.filter(b => b.date <= (iso || today())).pop() || list[0]).value;
+}
+/** Kilos du corps à ajouter à la charge notée (tractions, dips). La charge enregistrée,
+    elle, reste le lest seul : rien n'est réécrit dans l'historique. */
+function bodyLoad(ex, iso) {
+  const lib = ex && ex.libId ? LIB_BY_ID[ex.libId] : null;
+  return lib && lib.bw ? bodyweightAt(iso) : 0;
+}
+/** Volume d'une liste de séries d'un exercice, en kg·rép. */
+function setsVolume(ex, sets, iso) {
+  const k = loadFactor(ex), body = bodyLoad(ex, iso);
+  return sets.reduce((x, s) => x + (s.reps || 0) * ((s.weight || 0) + body) * k, 0);
+}
 function isDumbbell(ex) { return loadFactor(ex) === 2; }
 
 function tonnage(h) {
   if (h.kind === "cardio") return 0;
-  return h.exercises.reduce((a, e) => {
-    const k = loadFactor(e);
-    return a + e.sets.filter(s => s.done).reduce((x, s) => x + (s.reps || 0) * (s.weight || 0) * k, 0);
-  }, 0);
+  return h.exercises.reduce((a, e) => a + setsVolume(e, e.sets.filter(s => s.done), h.date), 0);
 }
-/** Volume brut, séries validées ou non — utilisé dans le détail d'historique. */
+/** Volume brut, séries validées ou non : utilisé dans le détail d'historique. */
 function volumeAll(h) {
-  return h.exercises.reduce((a, e) => {
-    const k = loadFactor(e);
-    return a + e.sets.reduce((x, s) => x + (s.reps || 0) * (s.weight || 0) * k, 0);
-  }, 0);
+  return h.exercises.reduce((a, e) => a + setsVolume(e, e.sets, h.date), 0);
 }
 
 /** Récapitulatif d'une semaine (lundi → dimanche) : cas particulier de `summaryFor`. */
@@ -1969,9 +2023,7 @@ function tonnageByMuscle(from, to) {
     h.exercises.forEach(e => {
       const lib = e.libId ? LIB_BY_ID[e.libId] : null;
       const key = lib ? lib.mg : "other";
-      const k = loadFactor(e);
-      const v = e.sets.filter(s => s.done)
-        .reduce((x, s) => x + (s.reps || 0) * (s.weight || 0) * k, 0);
+      const v = setsVolume(e, e.sets.filter(s => s.done), h.date);
       if (v > 0) acc[key] = (acc[key] || 0) + v;
     });
   });
@@ -1985,7 +2037,7 @@ function pushPull(from, to) {
   const sum = { push: 0, pull: 0 };
   entriesBetween(from, to).filter(h => h.kind !== "cardio").forEach(h => h.exercises.forEach(e => {
     const mv = moveOf(LIB_BY_ID[e.libId]);
-    if (mv) sum[mv] += tonnage({ exercises: [e] });
+    if (mv) sum[mv] += tonnage({ date: h.date, exercises: [e] });
   }));
   return { ...sum, ratio: sum.pull > 0 ? sum.push / sum.pull : null };
 }
@@ -1994,7 +2046,7 @@ function pushPull(from, to) {
 function tonnageBySub(from, to) {
   const acc = {};
   entriesBetween(from, to).filter(h => h.kind !== "cardio").forEach(h => h.exercises.forEach(e => {
-    const lib = LIB_BY_ID[e.libId], v = lib ? tonnage({ exercises: [e] }) : 0;
+    const lib = LIB_BY_ID[e.libId], v = lib ? tonnage({ date: h.date, exercises: [e] }) : 0;
     if (v > 0) acc[lib.sub] = (acc[lib.sub] || 0) + v;
   }));
   return acc;
@@ -2165,6 +2217,11 @@ function backupAge() {
   if (!S.settings.lastExport) return null;
   return daysBetween(isoDate(new Date(S.settings.lastExport)), today());
 }
+function backupButtons() {
+  return `<div class="btn-row" style="margin-top:9px">
+    <button class="btn" data-exp-json>${esc(t("data.expjson"))}</button>
+    ${canShareFiles() ? `<button class="btn" data-share-json>${esc(t("data.share"))}</button>` : ""}</div>`;
+}
 function backupDue() {
   if (!S.history.length) return false;
   const age = backupAge();
@@ -2222,13 +2279,19 @@ function viewStart() {
     const age = backupAge();
     blocks.push(`<div class="warn grey"><b>${esc(t("data.title"))}</b>${
       esc(age === null ? t("data.duenever") : t("data.due", { n: age }))
-    }<button class="btn" data-exp-json style="margin-top:9px">${esc(t("data.expjson"))}</button></div>`);
+    }${backupButtons()}</div>`);
   }
 
   const todayPlans = S.planned.filter(p => p.date === today());
   if (todayPlans.length) {
     blocks.push(`<div class="eyebrow">${esc(t("start.today"))}</div>` +
       todayPlans.map(p => plannedRow(p)).join("") + `<div class="divider"></div>`);
+  }
+
+  const missed = missedPlans();
+  if (missed.length) {
+    blocks.push(`<div class="eyebrow">${esc(t("start.missed"))}</div>` +
+      missed.map(p => plannedRow(p)).join("") + `<div class="divider"></div>`);
   }
 
   const picks = S.templates.filter(tpl => !tpl.archived).map(tpl => {
@@ -2265,12 +2328,40 @@ function plannedLabel(p) {
   return tpl ? tpl.name : (p.name || t("cal.plan.strength"));
 }
 
+/** Séance prévue à une date passée et jamais faite. Une séance semblable enregistrée ce
+    jour-là, même lancée sans passer par l'agenda, vaut comme faite. */
+function isMissed(p) {
+  if (p.date >= today()) return false;
+  const label = plannedLabel(p).toLowerCase().trim();
+  return !S.history.some(h => h.date === p.date && (p.kind === "cardio"
+    ? h.kind === "cardio" && actOf(h) === actOf(p)
+    : h.kind !== "cardio" && h.name.toLowerCase().trim() === label));
+}
+/* Au-delà, une séance manquée n'est plus à rattraper : elle reste visible dans l'agenda. */
+const MISSED_DAYS = 14;
+function missedPlans() {
+  const from = addDays(today(), -MISSED_DAYS);
+  return S.planned.filter(p => p.date >= from && isMissed(p));
+}
+function reschedule(id, iso) {
+  const p = S.planned.find(x => x.id === id);
+  if (!p || !iso) return;
+  p.date = iso;
+  S.planned.sort((a, b) => a.date.localeCompare(b.date));
+  DB.commit("planned");
+  ui.sheet = null;
+  toast(t("cal.moved", { d: fmtDateShort(iso) }));
+  render();
+}
+
 function plannedRow(p) {
+  const missed = isMissed(p);
   return `<div class="day-item planned">
     <div class="di-main">
       <div class="t">${esc(plannedLabel(p))}</div>
-      <div class="s">${esc(t("cal.planned"))} · ${esc(fmtDateShort(p.date))}</div>
+      <div class="s">${esc(t(missed ? "cal.missed" : "cal.planned"))} · ${esc(fmtDateShort(p.date))}</div>
     </div>
+    ${missed ? `<button class="di-btn" data-resched="${esc(p.id)}">${esc(t("cal.move"))}</button>` : ""}
     <button class="di-btn" data-launch="${esc(p.id)}">${esc(t("c.launch"))}</button>
     <button class="di-x" data-unplan="${esc(p.id)}">✕</button>
   </div>`;
@@ -2390,6 +2481,8 @@ function exBlock(ex, ei, o) {
     </tr>`).join("");
   const done = ex.sets.filter(s => s.done).length;
   const hint = lastHint(ex);
+  const next = nextLoad(ex);
+  const offer = next && ex.sets.some((s, i) => !s.done && s.weight < next[i]);
   const cls = [
     "ex",
     ex.sets.length && done === ex.sets.length ? "ex-complete" : "",
@@ -2401,6 +2494,8 @@ function exBlock(ex, ei, o) {
       <div class="ex-title">
         <div class="name">${o.tag ? `<span class="ex-tag">${o.tag}</span>` : ""}${esc(exName(ex))}</div>
         ${hint ? `<div class="hint">${esc(hint)}</div>` : ""}
+        ${offer ? `<button class="tpl-link on" data-nextload="${ei}" style="margin:4px 0 0;text-align:left">${
+          esc(t("next.offer", { w: fmtKg(Math.max(...next)), r: ex.reps }))}</button>` : ""}
         <div class="ex-prog">
           <div class="ex-prog-bar"><span style="width:${ex.sets.length ? Math.round(done / ex.sets.length * 100) : 0}%"></span></div>
           <span class="ex-prog-num">${done}/${ex.sets.length}</span>
@@ -2663,9 +2758,10 @@ function viewHistory() {
     <div class="eyebrow">${esc(t("data.title"))}</div>
     <div class="muted" style="font-family:var(--mono);font-size:12px;margin-bottom:10px">${esc(last)}</div>
     ${backupDue() ? `<div class="warn">${esc(backupAge() === null ? t("data.duenever") : t("data.due", { n: backupAge() }))}</div>` : ""}
-    <div class="btn-row" style="margin-top:0">
-      <button class="btn" data-exp-json>${esc(t("data.expjson"))}</button>
-      <button class="btn" data-exp-csv>${esc(t("data.expcsv"))}</button>
+    ${backupButtons()}
+    <div class="btn-row">
+      <button class="btn ghost" data-exp-csv>${esc(t("data.expcsv"))}</button>
+      <button class="btn ghost" data-exp-csv="excel">${esc(t("data.expexcel"))}</button>
     </div>
     <div class="btn-row">
       <button class="btn ghost" data-aibrief>${esc(t("data.aibrief"))}</button>
@@ -2679,7 +2775,7 @@ function viewHistory() {
       <button class="btn ghost" data-clean-planned>${esc(t("data.cleanplanned"))}</button>
       <button class="btn ghost danger" data-purge>${esc(t("data.purge"))}</button>
     </div>
-    <input type="file" id="impfile" accept=".json,application/json" style="display:none">`;
+    <input type="file" id="impfile" accept=".json,.txt,application/json,text/plain" style="display:none">`;
 
   if (!S.history.length) {
     return `<div class="empty"><b>${esc(t("hist.empty.title"))}</b>${esc(t("hist.empty.body"))}</div>${dataBlock}`;
@@ -2773,7 +2869,7 @@ function pageDashboard() {
   const backupBlock = backupDue()
     ? `<div class="warn grey"><b>${esc(t("data.title"))}</b>${
         esc(backupAge() === null ? t("data.duenever") : t("data.due", { n: backupAge() }))
-      }<button class="btn" data-exp-json style="margin-top:9px">${esc(t("data.expjson"))}</button></div>`
+      }${backupButtons()}</div>`
     : "";
 
   const acwr = acuteChronic(today());
@@ -2956,7 +3052,8 @@ function pageRecords() {
     <div class="sub">${esc(t("prog.best"))} ${esc(setText(pick.ex, pick.best))}${pick.best.weight > 0 ? ` ${esc(t("c.kg"))}` : ""} · ${esc(fmtDateShort(pick.best.date))}${
       isDumbbell(pick.ex) ? ` · ${esc(t("dash.perdumbbell"))}` : ""}</div>
     ${chart}
-    ${kg ? `<div class="muted" style="font-size:12px;margin-bottom:10px">${esc(t("prog.e1rm"))} (Epley)</div>` : ""}
+    ${kg ? `<div class="muted" style="font-size:12px;margin-bottom:10px">${esc(t("prog.e1rm"))} (Epley)${
+      bodyLoad(pick.ex) > 0 ? ` · ${esc(t("prog.withbody"))}` : ""}</div>` : ""}
     <div class="eyebrow">${esc(t("dash.lastsessions"))}</div>
     <div class="card">${rows}</div>`;
 }
@@ -3187,6 +3284,12 @@ function viewTemplates() {
         </div>
       </div>
       <div class="field">
+        <label>${esc(t("set.steps"))}</label>
+        <div class="cgrid">${Object.keys(S.settings.steps).map(k => `<label class="cfield"><span>${esc(t(k === "bodyweight" ? "set.steps.added" : "eq." + k))}</span>
+          <input type="text" inputmode="decimal" data-step-eq="${k}" value="${S.settings.steps[k]}"></label>`).join("")}</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">${esc(t("set.steps.hint"))}</div>
+      </div>
+      <div class="field">
         <label>${esc(t("set.sound"))}</label>
         <div class="seg">
           <button data-sound="1" class="${S.settings.sound ? "sel" : ""}">${esc(t("set.on"))}</button>
@@ -3217,6 +3320,7 @@ function renderSheet() {
   if (!ui.sheet) { host.innerHTML = ""; return; }
   if (ui.sheet.type === "library") host.innerHTML = sheetLibrary();
   else if (ui.sheet.type === "plan") host.innerHTML = sheetPlan();
+  else if (ui.sheet.type === "resched") host.innerHTML = sheetResched();
   else if (ui.sheet.type === "import") host.innerHTML = sheetImport();
   else if (ui.sheet.type === "paste") host.innerHTML = sheetPaste();
   else host.innerHTML = "";
@@ -3295,6 +3399,23 @@ function sheetPlan() {
         <div class="btn-row" style="margin-top:0">
           ${ACT_IDS.map(id => `<button class="btn" data-plancardio="${id}">${esc(t("act." + id))}</button>`).join("")}
         </div>
+      </div>
+    </div></div>`;
+}
+
+function sheetResched() {
+  const p = S.planned.find(x => x.id === ui.sheet.id);
+  if (!p) return "";
+  return `<div class="sheet-bg" data-sheetbg>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3>${esc(t("cal.move"))} : ${esc(plannedLabel(p))}</h3>
+        <button class="sheet-x" data-sheetclose>✕</button>
+      </div>
+      <div class="sheet-body">
+        <label class="cfield"><span>${esc(t("cal.newdate"))}</span>
+          <input type="date" id="reschedDate" min="${today()}" value="${today()}"></label>
+        <button class="btn primary" data-reschedgo style="margin-top:14px">${esc(t("cal.move"))}</button>
       </div>
     </div></div>`;
 }
@@ -3939,12 +4060,12 @@ function exerciseSessions(key, limit, metric = "kg") {
        n'a pas à dessiner une barre. */
     const sets = e.sets.filter(st => st.done && st.reps > 0);
     if (!sets.length) return;
-    const best = sets.reduce((a, st) => (scoreOf(metric, st) > scoreOf(metric, a) ? st : a), sets[0]);
+    const best = sets.reduce((a, st) => (scoreOf(metric, st, e, h.date) > scoreOf(metric, a, e, h.date) ? st : a), sets[0]);
     out.push({
       date: h.date, name: h.name, sets,
       done: sets.length, planned: e.sets.length,
-      best, score: scoreOf(metric, best),
-      volume: sets.reduce((a, st) => a + (st.reps || 0) * (st.weight || 0) * loadFactor(e), 0),
+      best, score: scoreOf(metric, best, e, h.date),
+      volume: setsVolume(e, sets, h.date),
     });
   }));
   out.reverse().sort((a, b) => b.date.localeCompare(a.date));
@@ -4036,6 +4157,9 @@ function bind() {
   const dup = app.querySelector("[data-dup]"); if (dup) dup.onclick = duplicateLast;
   app.querySelectorAll("[data-cardio]").forEach(b => b.onclick = () => startCardio(b.dataset.cardio));
   app.querySelectorAll("[data-launch]").forEach(b => b.onclick = () => launchPlanned(b.dataset.launch));
+  app.querySelectorAll("[data-resched]").forEach(b => b.onclick = () => {
+    ui.sheet = { type: "resched", id: b.dataset.resched }; render();
+  });
   app.querySelectorAll("[data-unplan]").forEach(b => b.onclick = () => unplan(b.dataset.unplan));
 
   /* -- Séance de musculation -- */
@@ -4090,6 +4214,12 @@ function bind() {
       if (roundOver) startRest(last.ex.rest == null ? S.settings.restDefault : last.ex.rest, last.i);
     }
     render();
+  });
+  app.querySelectorAll("[data-nextload]").forEach(b => b.onclick = () => {
+    const ex = S.active.exercises[+b.dataset.nextload], next = nextLoad(ex);
+    if (!next) return;
+    ex.sets.forEach((s, i) => { if (!s.done) { s.weight = next[i]; s.reps = ex.reps; } });
+    DB.commit("active"); render();
   });
   app.querySelectorAll("[data-addset]").forEach(b => b.onclick = () => {
     const ex = S.active.exercises[+b.dataset.addset];
@@ -4230,7 +4360,8 @@ function bind() {
     goTab("seance");
   };
   app.querySelectorAll("[data-exp-json]").forEach(b => b.onclick = exportJSON);
-  app.querySelectorAll("[data-exp-csv]").forEach(b => b.onclick = exportCSV);
+  app.querySelectorAll("[data-exp-csv]").forEach(b => b.onclick = () => exportCSV(b.dataset.expCsv === "excel"));
+  app.querySelectorAll("[data-share-json]").forEach(b => b.onclick = shareJSON);
   app.querySelectorAll("[data-aibrief]").forEach(b => b.onclick = copyAIBrief);
   app.querySelectorAll("[data-aibrief-dl]").forEach(b => b.onclick = downloadAIBrief);
   app.querySelectorAll("[data-paste]").forEach(b => b.onclick = () => { ui.sheet = { type: "paste" }; render(); });
@@ -4381,6 +4512,10 @@ function bindTemplates(app) {
     S.settings.restDefault = clamp(parseInt(rd.value, 10) || 0, 0, 900);
     DB.commit("settings"); render();
   };
+  app.querySelectorAll("[data-step-eq]").forEach(i => i.onchange = () => {
+    S.settings.steps = { ...S.settings.steps, [i.dataset.stepEq]: clamp(numFR(i.value) || 0, 0, 50) };
+    DB.commit("settings"); render();
+  });
   app.querySelectorAll("[data-restauto]").forEach(b => b.onclick = () => {
     S.settings.restAuto = b.dataset.restauto === "1"; DB.commit("settings"); render();
   });
@@ -4434,6 +4569,9 @@ function bindSheet() {
     planSession(ui.sheet.date, { kind: "strength", templateId: b.dataset.plantpl }));
   host.querySelectorAll("[data-plancardio]").forEach(b => b.onclick = () =>
     planSession(ui.sheet.date, { kind: "cardio", activity: b.dataset.plancardio, subtype: subsOf(b.dataset.plancardio)[0] }));
+
+  const rg = host.querySelector("[data-reschedgo]");
+  if (rg) rg.onclick = () => reschedule(ui.sheet.id, host.querySelector("#reschedDate").value);
 
   /* Import */
   const pg = host.querySelector("[data-pastego]");
@@ -4493,7 +4631,47 @@ function exportJSON() {
   render();
 }
 
-function exportCSV() {
+/** Fichiers de sauvegarde à présenter au menu de partage, par ordre de préférence. Certains
+    navigateurs refusent l'extension .json : le même contenu part alors en .txt, que
+    l'import sait relire. */
+function shareableBackup() {
+  if (!navigator.canShare || typeof File === "undefined") return null;
+  const text = JSON.stringify(DB.bundle(), null, 2);
+  const files = [["json", "application/json"], ["txt", "text/plain"]]
+    .map(([ext, type]) => new File([text], `atlas_${today()}.${ext}`, { type }));
+  return files.find(f => { try { return navigator.canShare({ files: [f] }); } catch (e) { return false; } }) || null;
+}
+function canShareFiles() {
+  try {
+    return !!navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.txt", { type: "text/plain" })] });
+  } catch (e) { return false; }
+}
+async function shareJSON() {
+  const file = shareableBackup();
+  if (!file) { exportJSON(); return; }
+  try { await navigator.share({ files: [file], title: "Atlas" }); }
+  catch (e) {
+    /* Menu refermé sans rien choisir : aucune sauvegarde n'a eu lieu. Toute autre erreur
+       ramène au téléchargement classique. */
+    if (e && e.name === "AbortError") return;
+    exportJSON(); return;
+  }
+  markExported();
+  toast(t("data.exported"));
+  render();
+}
+
+/** Valeur pour Excel en français : virgule décimale, et texte qui ne peut pas être pris
+    pour une formule. */
+function excelCell(c) {
+  c = String(c == null ? "" : c);
+  if (/^-?\d+\.\d+$/.test(c)) return c.replace(".", ",");
+  return /^[=+@-]/.test(c) && !/^-?\d+([.,]\d+)?$/.test(c) ? "'" + c : c;
+}
+
+/** `excel` : point-virgule, virgule décimale et marque d'encodage, pour qu'un double-clic
+    dans Excel en français ouvre des colonnes et des accents corrects. */
+function exportCSV(excel) {
   /* Toute colonne nouvelle s'ajoute **à la fin**, pour qu'un tableur ou un script écrit
      sur un ancien export continue de lire les colonnes à la même place. */
   const head = ["date", "type", "activite", "sous_type", "exercice", "serie", "reps", "charge_kg",
@@ -4526,11 +4704,12 @@ function exportCSV() {
     rows.push([b.date, "poids", ...blank(14), b.value, "", "", "", ""]);
   });
 
-  const csv = rows.map(r => r.map(c => {
-    c = String(c == null ? "" : c);
+  const sep = excel ? ";" : ",";
+  const csv = (excel ? "\ufeff" : "") + rows.map(r => r.map(c => {
+    c = excel ? excelCell(c) : String(c == null ? "" : c);
     return /[",;\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c;
-  }).join(",")).join("\n");
-  download(`atlas_${today()}.csv`, csv, "text/csv;charset=utf-8");
+  }).join(sep)).join(excel ? "\r\n" : "\n");
+  download(`atlas_${today()}${excel ? "_excel" : ""}.csv`, csv, "text/csv;charset=utf-8");
   /* Le CSV ne se réimporte pas : il ne vaut pas sauvegarde et ne fait pas taire le rappel. */
   toast(t("data.csv"));
 }
@@ -4635,6 +4814,7 @@ const AI_BRIEF = {
       "- 1RM estimé (Epley) : `charge × (1 + reps / 30)` ; à une répétition, la charge elle-même.",
       "- `sec` dans la colonne `u` : l'effort se compte en secondes, notées dans `reps`. Ni 1RM ni",
       "  volume. `one` : un seul haltère tenu à deux mains, à ne pas compter double.",
+      "  `bw` : le poids du corps à cette date (`bodyweight`) s'ajoute à `weight`, qui est le lest.",
       "- Les mesures cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sont stockées",
       "  **en texte** et peuvent être vides : les convertir avant tout calcul.",
       "- `startedAt` et `endedAt` (ISO) donnent la durée réelle d'une séance de musculation.",
@@ -4743,6 +4923,7 @@ const AI_BRIEF = {
       "- Estimated 1RM (Epley): `load × (1 + reps / 30)`; at one rep, the load itself.",
       "- `sec` in column `u`: effort is counted in seconds, stored in `reps`. No 1RM, no",
       "  volume. `one`: a single dumbbell held with both hands, not to be counted twice.",
+      "  `bw`: bodyweight on that date (`bodyweight`) adds to `weight`, which is the added load.",
       "- Cardio measurements (`duration`, `distance`, `hr`, `temp`, `elevation`) are stored",
       "  **as text** and may be empty: convert before computing.",
       "- `startedAt` and `endedAt` (ISO) give the real duration of a strength session.",
@@ -4851,6 +5032,7 @@ const AI_BRIEF = {
       "- 1RM stimato (Epley): `carico × (1 + reps / 30)`; a una ripetizione, il carico stesso.",
       "- `sec` nella colonna `u`: lo sforzo si conta in secondi, annotati in `reps`. Né 1RM né",
       "  volume. `one`: un solo manubrio tenuto a due mani, da non contare doppio.",
+      "  `bw`: il peso corporeo a quella data (`bodyweight`) si somma a `weight`, che è la zavorra.",
       "- Le misure cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sono memorizzate",
       "  **come testo** e possono essere vuote: convertirle prima di ogni calcolo.",
       "- `startedAt` e `endedAt` (ISO) danno la durata reale di una sessione di pesi.",
@@ -4873,7 +5055,7 @@ function buildAIBrief() {
   const b = AI_BRIEF[lang] || AI_BRIEF.fr;
   const lines = b.intro.slice();
   lines.push(b.head, "| --- | --- | --- | --- | --- | --- |");
-  LIBRARY.forEach(x => lines.push(`| ${x.id} | ${x.eq} | ${x.mg} | ${x.sub} | ${x.u ? "sec" : x.one ? "one" : ""} | ${x[lang] || x.fr} |`));
+  LIBRARY.forEach(x => lines.push(`| ${x.id} | ${x.eq} | ${x.mg} | ${x.sub} | ${x.u ? "sec" : x.one ? "one" : x.bw ? "bw" : ""} | ${x[lang] || x.fr} |`));
   return lines.join("\n");
 }
 
@@ -5174,6 +5356,35 @@ function atlasSelfTest() {
   eq("normEntry : un horodatage complet est ramené à sa date", DB.normEntry({ date: "2026-08-07T10:00:00Z" }).date, "2026-08-07");
   eq("normEntry : un RPE hors échelle est écarté", DB.normEntry({ date: "2026-08-07", rpe: "<b>" }).rpe, null);
 
+  /* -- Poids du corps, charge suivante, report, Excel : sur un état temporaire -- */
+  const saved = { ...S };
+  const strength = (date, sets, x) => DB.normEntry({ kind: "strength", name: "T", date,
+    exercises: [{ libId: "bench_bb", sets: sets.map(([reps, weight, done = true]) => ({ reps, weight, done })), ...x }] });
+  S.active = null; S.planned = []; S.history = [];
+  S.bodyweight = [{ date: "2026-08-01", value: 80 }, { date: "2026-08-10", value: 78 }];
+  eq("bodyweightAt : dernière pesée connue, sinon la première qui suit",
+    ["2026-07-01", "2026-08-05", "2026-08-20"].map(bodyweightAt), [80, 80, 78]);
+  eq("tonnage : 5 tractions lestées de 10 kg à 80 kg de corps = 450",
+    tonnage(strength("2026-08-05", [[5, 10]], { libId: "pullup" })), 450);
+  eq("tonnage : le développé couché ignore le poids du corps", tonnage(strength("2026-08-05", [[5, 10]])), 50);
+  S.bodyweight = [];
+  eq("tonnage : sans pesée, seul le lest compte", tonnage(strength("2026-08-05", [[5, 10]], { libId: "pullup" })), 50);
+  const plan = { libId: "bench_bb", reps: 8, sets: [{}, {}] };
+  const offerAfter = sets => { S.history = [strength("2026-08-05", sets)]; return nextLoad(plan); };
+  eq("nextLoad : objectif atteint, un cran de plus par série", offerAfter([[8, 60], [9, 62.5]]), [62.5, 65]);
+  eq("nextLoad : une répétition manque, rien", offerAfter([[8, 60], [7, 60]]), null);
+  eq("nextLoad : une série non validée, rien", offerAfter([[8, 60], [8, 60, false]]), null);
+  eq("nextLoad : moins de séries que prévu, rien", offerAfter([[8, 60]]), null);
+  const y = addDays(today(), -1);
+  S.history = [];
+  eq("isMissed : hier sans trace oui, aujourd'hui non",
+    [y, today()].map(date => isMissed({ date, kind: "strength", name: "T" })), [true, false]);
+  S.history = [strength(y, [[8, 60]])];
+  eq("isMissed : faite sans passer par l'agenda, elle compte", isMissed({ date: y, kind: "strength", name: "T" }), false);
+  eq("excelCell : virgule décimale, dates intactes, formules neutralisées",
+    [62.5, "2026-08-07", "=1+1", -3].map(excelCell), ["62,5", "2026-08-07", "'=1+1", "-3"]);
+  Object.assign(S, saved);
+
   return { ok, ko, lines: out };
 }
 window.atlasSelfTest = atlasSelfTest;
@@ -5202,6 +5413,13 @@ if (S.active && S.active.date) {
 restoreRest();
 
 render();
+
+/* Stockage persistant : sans cette demande, le navigateur peut vider les données quand la
+   place manque. Il accorde ou refuse selon ses propres critères, d'où la sauvegarde qui
+   reste nécessaire. Inutile de le demander avant qu'il y ait quelque chose à protéger. */
+if (S.history.length && navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+}
 
 /* Application web progressive : le service worker n'existe que si le fichier
    est servi en HTTP(S). Ouvert directement depuis le système de fichiers,
