@@ -20,8 +20,8 @@ aucune mesure. La sauvegarde se fait par export JSON manuel.
 - **Historique** — journal unifié muscu et cardio, avec détail et volume.
 - **Progrès** — récap hebdomadaire, records par exercice avec 1RM estimé (Epley),
   journal du poids de corps.
-- **Modèles** — éditeur de modèles alimenté par une bibliothèque d'environ 80 exercices
-  classés par matériel et groupe musculaire.
+- **Modèles** — éditeur de modèles alimenté par une bibliothèque de 122 exercices
+  classés par matériel, groupe musculaire et muscle principal.
 - Interface en français, anglais et italien.
 
 ## Installation sur le téléphone

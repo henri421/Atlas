@@ -61,11 +61,16 @@ giorno stesso; avviarla ne cambia lo stato da pianificata a svolta.
 
 - **Volume (tonnellaggio)** — somma di `ripetizioni × carico` sulle **sole serie
   confermate**. Unità: kg·rip.
-- **1RM stimato** — formula di Epley: `1RM = carico × (1 + ripetizioni / 30)`.
-- **Record per esercizio** — la serie con il 1RM stimato più alto.
+- **1RM stimato** — formula di Epley: `1RM = carico × (1 + ripetizioni / 30)`. A una ripetizione è il carico stesso.
+- **Record per esercizio** — la serie con il 1RM stimato più alto. Senza carico
+  annotato (trazioni, piegamenti), il maggior numero di ripetizioni; per uno sforzo tenuto
+  (plank, sedia al muro), la durata più lunga in secondi.
 - **Carico sollevato** — su un esercizio con **manubri** il carico annotato è quello di
   **un** manubrio: il volume li conta quindi entrambi. Con bilanciere, macchina e
-  kettlebell il valore annotato è già il carico totale.
+  kettlebell il valore annotato è già il carico totale. Tre esercizi usano un solo manubrio
+  tenuto a due mani (pullover, French press con manubrio, Russian twist) e non contano doppio.
+- **Equilibrio spinta/trazione**: spinte e alzate rapportate a tirate e deltoide
+  posteriore. Braccia, trapezi e stacchi restano fuori.
 - **Cruscotto** — scheda Progressi: settimana in corso, prossimo impegno, tendenze per
   settimana, mese o anno, ripartizione per gruppo muscolare, equilibrio spinta/trazione,
   passi cardio distinti tra uscite facili e intervalli, forza relativa, carico acuto su
@@ -93,7 +98,8 @@ copia altrove: senza esportazione, i dati sono persi definitivamente.
 Scheda **Storico** → **Backup e trasferimento**:
 
 - **Esporta JSON** — backup completo e reimportabile. È quello che conta.
-- **Esporta CSV** — in forma piatta, per un foglio di calcolo o un'analisi.
+- **Esporta CSV** — in forma piatta, per un foglio di calcolo o un'analisi. Non si può reimportare:
+  non vale come backup.
 - **Incolla un piano di un'IA** — incolla direttamente il JSON restituito da un
   assistente, senza passare da un file. I delimitatori ```` ```json ```` e il testo attorno
   vengono ignorati.
@@ -311,135 +317,165 @@ compilate. `termine` vale `1` o `0` e corrisponde a `done`.
 
 ## D. Libreria esercizi
 
-94 esercizi. Due dimensioni: `mg` il gruppo muscolare, `eq` l'attrezzo. Ripartizione per attrezzo: `barbell` 21, `dumbbell` 21, `kettlebell` 9, `machine` 23, `bodyweight` 20.
+122 esercizi. Tre dimensioni: `mg` il gruppo muscolare, `sub` il muscolo principale, `eq` l'attrezzo. Ripartizione per attrezzo: `barbell` 26, `dumbbell` 25, `kettlebell` 10, `machine` 33, `bodyweight` 28.
+
+La dicitura « secondi » indica uno sforzo tenuto: il campo `reps` contiene allora dei secondi.
 
 **Usare i `libId` esattamente come scritti qui sotto.** Un identificativo sconosciuto non
 viene rifiutato, ma l'esercizio diventa libero: niente traduzione, e il tracciamento dei
 record si interrompe.
 
-### `chest` — Pettorali (13)
+### `chest` — Pettorali (15)
 
-| Identificativo | Attrezzo | Nome |
-| --- | --- | --- |
-| `decline_bench_bb` | `barbell` | Panca declinata |
-| `incline_bench_bb` | `barbell` | Panca inclinata |
-| `bench_bb` | `barbell` | Panca piana |
-| `fly_db` | `dumbbell` | Croci su panca |
-| `bench_db` | `dumbbell` | Panca con manubri |
-| `incline_bench_db` | `dumbbell` | Panca inclinata con manubri |
-| `floor_press_kb` | `kettlebell` | Floor press con kettlebell |
-| `chest_press_m` | `machine` | Chest press |
-| `cable_crossover` | `machine` | Croci ai cavi |
-| `pec_deck` | `machine` | Pectoral machine |
-| `chest_dip` | `bodyweight` | Dip per pettorali |
-| `pushup` | `bodyweight` | Piegamenti |
-| `decline_pushup` | `bodyweight` | Piegamenti declinati |
+| Identificativo | Attrezzo | Muscolo | Nome |
+| --- | --- | --- | --- |
+| `decline_bench_bb` | `barbell` | `chest` | Panca declinata |
+| `incline_bench_bb` | `barbell` | `chest` | Panca inclinata |
+| `bench_bb` | `barbell` | `chest` | Panca piana |
+| `fly_db` | `dumbbell` | `chest` | Croci su panca |
+| `incline_fly_db` | `dumbbell` | `chest` | Croci su panca inclinata |
+| `bench_db` | `dumbbell` | `chest` | Panca con manubri |
+| `incline_bench_db` | `dumbbell` | `chest` | Panca inclinata con manubri |
+| `floor_press_kb` | `kettlebell` | `chest` | Floor press con kettlebell |
+| `chest_press_m` | `machine` | `chest` | Chest press |
+| `incline_press_m` | `machine` | `chest` | Chest press inclinata |
+| `cable_crossover` | `machine` | `chest` | Croci ai cavi |
+| `pec_deck` | `machine` | `chest` | Pectoral machine |
+| `chest_dip` | `bodyweight` | `chest` | Dip per pettorali |
+| `pushup` | `bodyweight` | `chest` | Piegamenti |
+| `decline_pushup` | `bodyweight` | `chest` | Piegamenti declinati |
 
-### `back` — Schiena (18)
+### `back` — Schiena (21)
 
-| Identificativo | Attrezzo | Nome |
-| --- | --- | --- |
-| `pendlay_row` | `barbell` | Pendlay row |
-| `barbell_row` | `barbell` | Rematore con bilanciere |
-| `shrug_bb` | `barbell` | Scrollate con bilanciere |
-| `deadlift` | `barbell` | Stacco da terra |
-| `pullover_db` | `dumbbell` | Pullover con manubrio |
-| `db_row` | `dumbbell` | Rematore con manubrio |
-| `shrug_db` | `dumbbell` | Scrollate con manubri |
-| `kb_row` | `kettlebell` | Rematore con kettlebell |
-| `kb_swing` | `kettlebell` | Swing con kettlebell |
-| `face_pull` | `machine` | Face pull |
-| `lat_pulldown` | `machine` | Lat machine |
-| `straight_arm_pd` | `machine` | Pulldown a braccia tese |
-| `seated_row` | `machine` | Pulley basso |
-| `t_bar_row` | `machine` | Rematore a T |
-| `back_extension` | `bodyweight` | Iperestensioni |
-| `inverted_row` | `bodyweight` | Rematore inverso |
-| `pullup` | `bodyweight` | Trazioni prone |
-| `chinup` | `bodyweight` | Trazioni supine |
+| Identificativo | Attrezzo | Muscolo | Nome |
+| --- | --- | --- | --- |
+| `pendlay_row` | `barbell` | `upback` | Pendlay row |
+| `barbell_row` | `barbell` | `upback` | Rematore con bilanciere |
+| `shrug_bb` | `barbell` | `traps` | Scrollate con bilanciere |
+| `deadlift` | `barbell` | `lowback` | Stacco da terra |
+| `pullover_db` | `dumbbell` | `lats` | Pullover con manubrio |
+| `chest_sup_row_db` | `dumbbell` | `upback` | Rematore con manubri a petto appoggiato |
+| `db_row` | `dumbbell` | `upback` | Rematore con manubrio |
+| `shrug_db` | `dumbbell` | `traps` | Scrollate con manubri |
+| `kb_row` | `kettlebell` | `upback` | Rematore con kettlebell |
+| `face_pull` | `machine` | `upback` | Face pull |
+| `lat_pulldown` | `machine` | `lats` | Lat machine |
+| `close_pulldown` | `machine` | `lats` | Lat machine presa stretta |
+| `straight_arm_pd` | `machine` | `lats` | Pulldown a braccia tese |
+| `seated_row` | `machine` | `upback` | Pulley basso |
+| `t_bar_row` | `machine` | `upback` | Rematore a T |
+| `row_m` | `machine` | `upback` | Rematore alla macchina |
+| `back_extension` | `bodyweight` | `lowback` | Iperestensioni |
+| `inverted_row` | `bodyweight` | `upback` | Rematore inverso |
+| `dead_hang` | `bodyweight` | `lats` | Sospensione alla sbarra (secondi) |
+| `pullup` | `bodyweight` | `lats` | Trazioni prone |
+| `chinup` | `bodyweight` | `lats` | Trazioni supine |
 
-### `shoulders` — Spalle (12)
+### `shoulders` — Spalle (15)
 
-| Identificativo | Attrezzo | Nome |
-| --- | --- | --- |
-| `ohp_bb` | `barbell` | Military press |
-| `push_press` | `barbell` | Push press |
-| `upright_row` | `barbell` | Tirate al mento |
-| `reverse_fly` | `dumbbell` | Alzate a 90 gradi |
-| `front_raise` | `dumbbell` | Alzate frontali |
-| `lateral_raise` | `dumbbell` | Alzate laterali |
-| `ohp_db` | `dumbbell` | Lento avanti con manubri |
-| `kb_press` | `kettlebell` | Military press con kettlebell |
-| `cable_lat_raise` | `machine` | Alzate laterali ai cavi |
-| `rear_delt_m` | `machine` | Macchina deltoidi posteriori |
-| `shoulder_press_m` | `machine` | Shoulder press |
-| `pike_pushup` | `bodyweight` | Piegamenti pike |
+| Identificativo | Attrezzo | Muscolo | Nome |
+| --- | --- | --- | --- |
+| `landmine_press` | `barbell` | `frontdelt` | Landmine press |
+| `ohp_bb` | `barbell` | `frontdelt` | Military press |
+| `push_press` | `barbell` | `frontdelt` | Push press |
+| `upright_row` | `barbell` | `sidedelt` | Tirate al mento |
+| `reverse_fly` | `dumbbell` | `reardelt` | Alzate a 90 gradi |
+| `front_raise` | `dumbbell` | `frontdelt` | Alzate frontali |
+| `lateral_raise` | `dumbbell` | `sidedelt` | Alzate laterali |
+| `arnold_press` | `dumbbell` | `frontdelt` | Arnold press |
+| `ohp_db` | `dumbbell` | `frontdelt` | Lento avanti con manubri |
+| `kb_press` | `kettlebell` | `frontdelt` | Military press con kettlebell |
+| `cable_lat_raise` | `machine` | `sidedelt` | Alzate laterali ai cavi |
+| `cable_rear_fly` | `machine` | `reardelt` | Alzate posteriori ai cavi |
+| `rear_delt_m` | `machine` | `reardelt` | Macchina deltoidi posteriori |
+| `shoulder_press_m` | `machine` | `frontdelt` | Shoulder press |
+| `pike_pushup` | `bodyweight` | `frontdelt` | Piegamenti pike |
 
-### `arms` — Braccia (16)
+### `arms` — Braccia (21)
 
-| Identificativo | Attrezzo | Nome |
-| --- | --- | --- |
-| `barbell_curl` | `barbell` | Curl con bilanciere |
-| `ez_curl` | `barbell` | Curl con bilanciere EZ |
-| `skull_crusher` | `barbell` | French press |
-| `close_grip_bench` | `barbell` | Panca presa stretta |
-| `hammer_curl` | `dumbbell` | Curl a martello |
-| `db_curl` | `dumbbell` | Curl con manubri |
-| `incline_curl` | `dumbbell` | Curl su panca inclinata |
-| `oh_triceps_ext` | `dumbbell` | French press con manubrio |
-| `kickback` | `dumbbell` | Kickback |
-| `kb_curl` | `kettlebell` | Curl con kettlebell |
-| `cable_curl` | `machine` | Curl ai cavi |
-| `preacher_curl_m` | `machine` | Curl alla panca Scott |
-| `triceps_pushdown` | `machine` | Push down ai cavi |
-| `rope_pushdown` | `machine` | Push down con corda |
-| `triceps_dip` | `bodyweight` | Dip per tricipiti |
-| `diamond_pushup` | `bodyweight` | Piegamenti diamante |
+| Identificativo | Attrezzo | Muscolo | Nome |
+| --- | --- | --- | --- |
+| `barbell_curl` | `barbell` | `biceps` | Curl con bilanciere |
+| `ez_curl` | `barbell` | `biceps` | Curl con bilanciere EZ |
+| `wrist_curl` | `barbell` | `forearms` | Curl dei polsi |
+| `preacher_curl_ez` | `barbell` | `biceps` | Curl EZ alla panca Scott |
+| `reverse_curl` | `barbell` | `forearms` | Curl inverso |
+| `skull_crusher` | `barbell` | `triceps` | French press |
+| `close_grip_bench` | `barbell` | `triceps` | Panca presa stretta |
+| `hammer_curl` | `dumbbell` | `biceps` | Curl a martello |
+| `db_curl` | `dumbbell` | `biceps` | Curl con manubri |
+| `concentration_curl` | `dumbbell` | `biceps` | Curl concentrato |
+| `incline_curl` | `dumbbell` | `biceps` | Curl su panca inclinata |
+| `oh_triceps_ext` | `dumbbell` | `triceps` | French press con manubrio |
+| `kickback` | `dumbbell` | `triceps` | Kickback |
+| `kb_curl` | `kettlebell` | `biceps` | Curl con kettlebell |
+| `cable_curl` | `machine` | `biceps` | Curl ai cavi |
+| `preacher_curl_m` | `machine` | `biceps` | Curl alla panca Scott |
+| `cable_oh_ext` | `machine` | `triceps` | Estensioni sopra la testa ai cavi |
+| `triceps_pushdown` | `machine` | `triceps` | Push down ai cavi |
+| `rope_pushdown` | `machine` | `triceps` | Push down con corda |
+| `triceps_dip` | `bodyweight` | `triceps` | Dip per tricipiti |
+| `diamond_pushup` | `bodyweight` | `triceps` | Piegamenti diamante |
 
-### `legs` — Gambe (22)
+### `legs` — Gambe (33)
 
-| Identificativo | Attrezzo | Nome |
-| --- | --- | --- |
-| `lunge_bb` | `barbell` | Affondi con bilanciere |
-| `calf_raise_bb` | `barbell` | Calf raise con bilanciere |
-| `front_squat` | `barbell` | Front squat |
-| `hip_thrust` | `barbell` | Hip thrust |
-| `back_squat` | `barbell` | Squat |
-| `rdl_bb` | `barbell` | Stacco rumeno |
-| `lunge_db` | `dumbbell` | Affondi con manubri |
-| `bulgarian_split` | `dumbbell` | Affondo bulgaro |
-| `rdl_db` | `dumbbell` | Stacco rumeno con manubri |
-| `step_up` | `dumbbell` | Step-up |
-| `kb_lunge` | `kettlebell` | Affondi con kettlebell |
-| `goblet_squat` | `kettlebell` | Goblet squat |
-| `hip_abduction` | `machine` | Abduttori |
-| `seated_calf` | `machine` | Calf raise da seduto |
-| `hack_squat` | `machine` | Hack squat |
-| `leg_curl` | `machine` | Leg curl |
-| `leg_extension` | `machine` | Leg extension |
-| `leg_press` | `machine` | Leg press |
-| `walking_lunge` | `bodyweight` | Affondi in camminata |
-| `standing_calf` | `bodyweight` | Calf raise in piedi |
-| `nordic_curl` | `bodyweight` | Nordic curl |
-| `bw_squat` | `bodyweight` | Squat a corpo libero |
+| Identificativo | Attrezzo | Muscolo | Nome |
+| --- | --- | --- | --- |
+| `lunge_bb` | `barbell` | `quads` | Affondi con bilanciere |
+| `calf_raise_bb` | `barbell` | `calves` | Calf raise con bilanciere |
+| `front_squat` | `barbell` | `quads` | Front squat |
+| `good_morning` | `barbell` | `hams` | Good morning |
+| `hip_thrust` | `barbell` | `glutes` | Hip thrust |
+| `back_squat` | `barbell` | `quads` | Squat |
+| `rdl_bb` | `barbell` | `hams` | Stacco rumeno |
+| `sumo_deadlift` | `barbell` | `glutes` | Stacco sumo |
+| `lunge_db` | `dumbbell` | `quads` | Affondi con manubri |
+| `bulgarian_split` | `dumbbell` | `quads` | Affondo bulgaro |
+| `rdl_db` | `dumbbell` | `hams` | Stacco rumeno con manubri |
+| `step_up` | `dumbbell` | `quads` | Step-up |
+| `kb_lunge` | `kettlebell` | `quads` | Affondi con kettlebell |
+| `goblet_squat` | `kettlebell` | `quads` | Goblet squat |
+| `kb_deadlift` | `kettlebell` | `hams` | Stacco con kettlebell |
+| `kb_swing` | `kettlebell` | `glutes` | Swing con kettlebell |
+| `hip_abduction` | `machine` | `glutes` | Abduttori |
+| `hip_adduction` | `machine` | `adductors` | Adduttori |
+| `leg_press_calf` | `machine` | `calves` | Calf raise alla pressa |
+| `seated_calf` | `machine` | `calves` | Calf raise da seduto |
+| `hack_squat` | `machine` | `quads` | Hack squat |
+| `leg_curl` | `machine` | `hams` | Leg curl |
+| `leg_extension` | `machine` | `quads` | Leg extension |
+| `leg_press` | `machine` | `quads` | Leg press |
+| `cable_kickback` | `machine` | `glutes` | Slanci posteriori ai cavi |
+| `smith_squat` | `machine` | `quads` | Squat al multipower |
+| `walking_lunge` | `bodyweight` | `quads` | Affondi in camminata |
+| `standing_calf` | `bodyweight` | `calves` | Calf raise in piedi |
+| `nordic_curl` | `bodyweight` | `hams` | Nordic curl |
+| `pistol_squat` | `bodyweight` | `quads` | Pistol squat |
+| `glute_bridge` | `bodyweight` | `glutes` | Ponte per glutei |
+| `wall_sit` | `bodyweight` | `quads` | Sedia al muro (secondi) |
+| `bw_squat` | `bodyweight` | `quads` | Squat a corpo libero |
 
-### `core` — Core (13)
+### `core` — Core (17)
 
-| Identificativo | Attrezzo | Nome |
-| --- | --- | --- |
-| `ab_rollout` | `barbell` | Ab rollout |
-| `db_side_bend` | `dumbbell` | Flessioni laterali |
-| `russian_twist` | `dumbbell` | Russian twist |
-| `farmer_walk` | `kettlebell` | Farmer walk |
-| `turkish_getup` | `kettlebell` | Turkish get-up |
-| `cable_crunch` | `machine` | Crunch ai cavi |
-| `torso_rotation` | `machine` | Torsioni busto |
-| `crunch` | `bodyweight` | Crunch |
-| `hollow_hold` | `bodyweight` | Hollow hold |
-| `mountain_climber` | `bodyweight` | Mountain climber |
-| `plank` | `bodyweight` | Plank |
-| `side_plank` | `bodyweight` | Plank laterale |
-| `hanging_leg_raise` | `bodyweight` | Sollevamento gambe alla sbarra |
+| Identificativo | Attrezzo | Muscolo | Nome |
+| --- | --- | --- | --- |
+| `db_side_bend` | `dumbbell` | `obliques` | Flessioni laterali |
+| `russian_twist` | `dumbbell` | `obliques` | Russian twist |
+| `farmer_walk` | `kettlebell` | `abs` | Farmer walk |
+| `turkish_getup` | `kettlebell` | `abs` | Turkish get-up |
+| `cable_crunch` | `machine` | `abs` | Crunch ai cavi |
+| `pallof_press` | `machine` | `obliques` | Pallof press |
+| `torso_rotation` | `machine` | `obliques` | Torsioni busto |
+| `ab_rollout` | `bodyweight` | `abs` | Ab rollout |
+| `crunch` | `bodyweight` | `abs` | Crunch |
+| `reverse_crunch` | `bodyweight` | `abs` | Crunch inverso |
+| `dead_bug` | `bodyweight` | `abs` | Dead bug |
+| `hollow_hold` | `bodyweight` | `abs` | Hollow hold (secondi) |
+| `mountain_climber` | `bodyweight` | `abs` | Mountain climber |
+| `toes_to_bar` | `bodyweight` | `abs` | Piedi alla sbarra |
+| `plank` | `bodyweight` | `abs` | Plank (secondi) |
+| `side_plank` | `bodyweight` | `obliques` | Plank laterale (secondi) |
+| `hanging_leg_raise` | `bodyweight` | `abs` | Sollevamento gambe alla sbarra |
 
 ---
 

@@ -182,8 +182,8 @@
     letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
 
   /* ---------- Ressenti ---------- */
-  .rpe{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px;}
-  .rpe button{flex:1;min-width:34px;height:46px;border-radius:0;background:#fff;
+  .rpe{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:10px 0 16px;}
+  .rpe button{min-width:0;padding:0;height:46px;border-radius:0;background:#fff;
     border:1px solid var(--border);font-family:var(--cond);font-size:19px;font-weight:600;color:var(--muted);}
   .rpe button.sel{background:var(--accent);border-color:var(--accent);color:#fff;}
   textarea.note{width:100%;min-height:70px;background:#fff;border:1px solid var(--border);
@@ -466,6 +466,7 @@
 
 const Storage = (() => {
   let backend = "local";
+  let failed = false;      // dernière écriture refusée (quota atteint, le plus souvent)
   const mem = Object.create(null);
   try { localStorage.setItem("cm__probe", "1"); localStorage.removeItem("cm__probe"); }
   catch (e) { backend = "memory"; }
@@ -473,17 +474,20 @@ const Storage = (() => {
   return {
     get backend() { return backend; },
     get available() { return backend === "local"; },
+    get failed() { return failed; },
     read(key, fallback) {
       try {
-        const raw = backend === "local" ? localStorage.getItem(key) : (key in mem ? mem[key] : null);
+        const raw = key in mem ? mem[key] : (backend === "local" ? localStorage.getItem(key) : null);
         return raw == null ? fallback : JSON.parse(raw);
       } catch (e) { return fallback; }
     },
     write(key, value) {
       const raw = JSON.stringify(value);
       if (backend === "local") {
-        try { localStorage.setItem(key, raw); return; }
-        catch (e) { backend = "memory"; }
+        /* Un refus ne condamne pas la suite : on garde la valeur en mémoire et on
+           retentera à la prochaine écriture. L'écran d'accueil le signale. */
+        try { localStorage.setItem(key, raw); delete mem[key]; failed = Object.keys(mem).length > 0; return; }
+        catch (e) { failed = true; }
       }
       mem[key] = raw;
     },
@@ -521,7 +525,7 @@ const DB = (() => {
     { id: "pull", name: "Pull", exercises: [
       { libId: "pullup",       name: "Tractions lestées", sets: 4, reps: 6, weight: 0, rest: 150 },
       { libId: "barbell_row",  name: "Rowing barre", sets: 4, reps: 8, weight: 0, rest: 120, linkNext: true },
-      { libId: "face_pull",    name: "Face pull", sets: 3, reps: 12, weight: 0, rest: 60 },
+      { libId: "face_pull",    name: "Face pull", sets: 4, reps: 12, weight: 0, rest: 60 },
       { libId: "db_curl",      name: "Curl haltères", sets: 3, reps: 12, weight: 0, rest: 60 },
     ]},
     { id: "legs", name: "Legs", exercises: [
@@ -548,11 +552,11 @@ const DB = (() => {
   function normTemplate(t) {
     return {
       id: t.id || genId(),
-      name: t.name || "Modèle",
+      name: String(t.name || "Modèle"),
       /* Un modèle archivé disparaît de l'écran de lancement sans disparaître de
          l'historique : les séances déjà faites ne dépendent d'aucun modèle. */
       archived: !!t.archived,
-      exercises: (t.exercises || []).map(e => ({
+      exercises: arr(t.exercises).map(e => ({
         libId: e.libId || null,
         name: e.name || "",
         linkNext: !!e.linkNext,
@@ -578,18 +582,49 @@ const DB = (() => {
     interval: "interval", tempo: "tempo", steady: "steady", ride: "ride",
   };
 
+  /** Date ISO sûre, ou null. Une date absente ou illisible faisait planter l'agenda et
+      l'historique à chaque ouverture : rien n'entre plus sans date valide. */
+  function normDate(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? "" : v));
+    if (!m) return null;
+    const iso = m[0], d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return isoDate(d) === iso ? iso : null;
+  }
+  function normRpe(v) {
+    const n = Math.round(Number(v));
+    return n >= 1 && n <= 10 ? n : null;
+  }
+  function normSettings(raw) {
+    const x = { ...DEFAULT_SETTINGS, ...(raw || {}) };
+    const rest = parseInt(x.restDefault, 10);
+    x.restDefault = isFinite(rest) ? clamp(rest, 0, 900) : DEFAULT_SETTINGS.restDefault;
+    x.restAuto = !!x.restAuto;
+    x.sound = !!x.sound;
+    if (x.rmFormula !== "avg" && !RM_KEYS.includes(x.rmFormula)) x.rmFormula = "epley";
+    return x;
+  }
+  /* Listes : ce qui n'est pas un tableau vaut une liste vide, et les éléments sans date
+     exploitable sont écartés. */
+  const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === "object") : []);
+  const normHistoryList = v => arr(v).map(normEntry).filter(h => h.date);
+  const normPlannedList = v => arr(v).map(normPlanned).filter(p => p.date);
+  const normBodyweightList = v => arr(v)
+    .map(b => ({ date: normDate(b.date), value: numFR(b.value) }))
+    .filter(b => b.date && b.value > 0);
+
   function normEntry(h) {
     const kind = h.kind === "cardio" ? "cardio" : "strength";
     if (kind === "cardio") {
       return {
         ...h, kind, id: h.id || genId(),
+        date: normDate(h.date), rpe: normRpe(h.rpe),
         activity: ACT_MAP[h.activity] || "run",
         subtype: SUB_MAP[h.subtype] || null,
         /* Déroulé de la séance, un bloc par répétition. Absent sur tout l'historique
            d'avant le 2026-08-08 : un tableau vide se lit « non renseigné », les totaux
            retombent alors sur les champs `duration` et `distance` saisis à la main.
            Contrairement à eux, les blocs sont stockés en nombres. */
-        intervals: (h.intervals || []).map(b => ({
+        intervals: arr(h.intervals).map(b => ({
           distance: Number(b.distance) || 0,
           duration: Number(b.duration) || 0,
           recovery: Number(b.recovery) || 0,
@@ -597,17 +632,18 @@ const DB = (() => {
       };
     }
     return {
-      ...h, kind, id: h.id || genId(),
+      ...h, kind, id: h.id || genId(), name: String(h.name || ""),
+      date: normDate(h.date) || normDate(h.startedAt), rpe: normRpe(h.rpe),
       /* Horodatages depuis le 2026-08-07. Absents sur tout l'historique antérieur :
          `null` se lit « durée inconnue », jamais « zéro minute ». */
       startedAt: h.startedAt || null, endedAt: h.endedAt || null,
-      exercises: (h.exercises || []).map(e => ({
+      exercises: arr(h.exercises).map(e => ({
         libId: e.libId || null,
         name: e.name || "",
         linkNext: !!e.linkNext,
         reps: e.reps,
-        rest: e.rest == null ? null : e.rest,
-        sets: (e.sets || []).map(s => ({
+        rest: e.rest == null ? null : Math.max(0, parseInt(e.rest, 10) || 0),
+        sets: arr(e.sets).map(s => ({
           reps: Number(s.reps) || 0,
           weight: Number(s.weight) || 0,
           done: !!s.done,
@@ -618,7 +654,7 @@ const DB = (() => {
   function normPlanned(p) {
     return {
       id: p.id || genId(),
-      date: p.date,
+      date: normDate(p.date),
       kind: p.kind === "cardio" ? "cardio" : "strength",
       templateId: p.templateId || null,
       name: p.name || "",
@@ -629,13 +665,15 @@ const DB = (() => {
 
   function load() {
     const rawTpl = Storage.read(KEYS.templates, null);
-    state.templates = (rawTpl && rawTpl.length ? rawTpl : DEFAULT_TEMPLATES()).map(normTemplate);
-    state.history = Storage.read(KEYS.history, []).map(normEntry);
+    /* Une liste vide est un choix : ne livrer les modèles d'origine qu'au premier lancement. */
+    state.templates = (Array.isArray(rawTpl) ? arr(rawTpl) : DEFAULT_TEMPLATES()).map(normTemplate);
+    state.history = normHistoryList(Storage.read(KEYS.history, []));
     const act = Storage.read(KEYS.active, null);
     state.active = act ? (act.kind === "cardio" ? act : normEntry({ ...act, kind: "strength" })) : null;
-    state.planned = Storage.read(KEYS.planned, []).map(normPlanned);
-    state.bodyweight = Storage.read(KEYS.bodyweight, []);
-    state.settings = { ...DEFAULT_SETTINGS, ...Storage.read(KEYS.settings, {}) };
+    if (state.active && !state.active.date) state.active.date = today();
+    state.planned = normPlannedList(Storage.read(KEYS.planned, []));
+    state.bodyweight = normBodyweightList(Storage.read(KEYS.bodyweight, []));
+    state.settings = normSettings(Storage.read(KEYS.settings, {}));
     if (!rawTpl) commit("templates");
     return state;
   }
@@ -648,6 +686,7 @@ const DB = (() => {
   return {
     KEYS, state,
     get available() { return Storage.available; },
+    get failed() { return Storage.failed; },
     load, commit,
     defaultTemplates: DEFAULT_TEMPLATES,
     normTemplate, normEntry, normPlanned,
@@ -666,43 +705,66 @@ const DB = (() => {
       };
     },
     restore(data) {
-      state.templates = (data.templates || []).map(normTemplate);
-      state.history = (data.history || []).map(normEntry);
-      state.planned = (data.planned || []).map(normPlanned);
-      state.bodyweight = data.bodyweight || [];
+      /* Tout est lu avant de toucher à l'état : un fichier défectueux ne doit pas
+         laisser des données à moitié remplacées. */
+      const next = {
+        templates: arr(data.templates).map(normTemplate),
+        history: normHistoryList(data.history),
+        planned: normPlannedList(data.planned),
+        bodyweight: normBodyweightList(data.bodyweight),
+      };
+      Object.assign(state, next);
       if (data.settings) {
         // la langue et la date du dernier export restent celles de l'appareil
         const { lang, lastExport, ...rest } = data.settings;
-        state.settings = { ...state.settings, ...rest };
+        state.settings = normSettings({ ...state.settings, ...rest });
       }
       state.active = null;
       commit();
     },
     merge(data) {
-      const report = { templates: 0, history: 0, planned: 0, bodyweight: 0 };
+      const report = { templates: 0, history: 0, planned: 0, bodyweight: 0, skipped: 0 };
       const tplIds = new Set(state.templates.map(t => t.id));
-      const tplNames = new Set(state.templates.map(t => t.name.toLowerCase().trim()));
-      (data.templates || []).map(normTemplate).forEach(t => {
-        if (tplIds.has(t.id) || tplNames.has(t.name.toLowerCase().trim())) return;
-        tplIds.add(t.id); tplNames.add(t.name.toLowerCase().trim());
+      const nameKey = t => t.name.toLowerCase().trim();
+      const tplNames = new Map(state.templates.map(t => [nameKey(t), t.id]));
+      const incoming = {
+        templates: arr(data.templates).map(normTemplate),
+        history: normHistoryList(data.history),
+        bodyweight: normBodyweightList(data.bodyweight),
+      };
+      /* Un modèle écarté parce que son nom existe déjà cède ses séances planifiées au
+         modèle en place : sans ce renvoi, elles pointaient vers un modèle inexistant. */
+      const renamed = {};
+      incoming.templates.forEach(t => {
+        if (tplIds.has(t.id)) { report.skipped++; return; }
+        if (tplNames.has(nameKey(t))) { renamed[t.id] = tplNames.get(nameKey(t)); report.skipped++; return; }
+        tplIds.add(t.id); tplNames.set(nameKey(t), t.id);
         state.templates.push(t); report.templates++;
       });
       const histKeys = new Set(state.history.map(h => h.id));
       const histFp = new Set(state.history.map(fingerprint));
-      (data.history || []).map(normEntry).forEach(h => {
+      incoming.history.forEach(h => {
         if (histKeys.has(h.id) || histFp.has(fingerprint(h))) return;
         histKeys.add(h.id); histFp.add(fingerprint(h));
         state.history.push(h); report.history++;
       });
+      /* Un plan rédigé par une IA n'a pas d'`id` : on compare alors le contenu, sans quoi
+         importer deux fois le même plan doublait le calendrier. */
       const planKeys = new Set(state.planned.map(p => p.id + "|" + p.date));
-      (data.planned || []).map(normPlanned).forEach(p => {
+      const planFp = p => [p.date, p.kind, p.templateId, p.activity, p.subtype].join("|");
+      const planFps = new Set(state.planned.map(planFp));
+      arr(data.planned).forEach(raw => {
+        const p = normPlanned(raw);
+        if (!p.date) return;
+        if (renamed[p.templateId]) p.templateId = renamed[p.templateId];
         const k = p.id + "|" + p.date;
-        if (planKeys.has(k)) return;
+        if (raw.id ? planKeys.has(k) : planFps.has(planFp(p))) return;
         planKeys.add(k); state.planned.push(p); report.planned++;
       });
+      state.planned.sort((a, b) => a.date.localeCompare(b.date));
       const bwDates = new Set(state.bodyweight.map(b => b.date));
-      (data.bodyweight || []).forEach(b => {
-        if (!b || !b.date || bwDates.has(b.date)) return;
+      incoming.bodyweight.forEach(b => {
+        if (bwDates.has(b.date)) return;
         bwDates.add(b.date); state.bodyweight.push(b); report.bodyweight++;
       });
       state.bodyweight.sort((a, b) => a.date.localeCompare(b.date));
@@ -714,7 +776,8 @@ const DB = (() => {
   /* Empreinte d'une séance : sert à ne pas ré-importer deux fois la même
      séance exportée depuis un autre appareil, où l'id diffère. */
   function fingerprint(h) {
-    if (h.kind === "cardio") return ["c", h.date, h.activity, h.duration, h.distance].join("|");
+    if (h.kind === "cardio") return ["c", h.date, h.activity, h.duration, h.distance]
+      .concat((h.intervals || []).map(b => [b.distance, b.duration, b.recovery].join("/"))).join("|");
     const vol = (h.exercises || []).reduce((a, e) =>
       a + e.sets.reduce((x, s) => x + s.reps * (s.weight || 0), 0), 0);
     return ["s", h.date, h.name, h.exercises.length, Math.round(vol)].join("|");
@@ -757,6 +820,7 @@ const I18N = {
     "dash.density.hint": "Densité et temps en salle ne portent que sur les séances horodatées ; les séances antérieures sont exclues plutôt que comptées à zéro.",
     "c.sec": "s", "c.kg": "kg", "c.km": "km", "c.settings": "Réglages", "c.language": "Langue",
 
+    "storage.full": "La dernière écriture a été refusée par le navigateur, sans doute faute de place. Exporte ton backup JSON avant de fermer l'application.",
     "storage.warn": "Le stockage local est indisponible dans cet aperçu. Sur ton téléphone, une fois le fichier ouvert dans le navigateur, les données seront bien enregistrées.",
 
     "start.strength.eyebrow": "Musculation", "start.strength.title": "Charger une séance",
@@ -776,6 +840,7 @@ const I18N = {
     "active.exname": "Nom de l'exercice :",
     "active.blankname": "Nom de la séance :", "active.blankdefault": "Séance libre",
 
+    "sets.secs": "Secondes",
     "sets.n": "#", "sets.reps": "Reps", "sets.weight": "Charge (kg)",
     "set.add": "+ Série", "set.rm": "– Série",
     "last.hint": "dernière fois : {s}×{r} à {w} kg",
@@ -834,6 +899,7 @@ const I18N = {
     "data.mode.merge": "Fusionner", "data.mode.replace": "Remplacer tout",
     "data.replace.confirm": "Remplacer définitivement toutes tes données par ce backup ?",
     "data.restored": "Backup restauré ✓",
+    "data.merged.skipped": "{n} modèle(s) déjà présent(s), conservé(s) tel(s) quel(s).",
     "data.merged": "Fusion : +{t} modèles, +{h} séances, +{p} prévus, +{b} pesées",
     "data.mergednone": "Rien à ajouter, tout était déjà là.",
     "data.aibrief": "Copier la consigne pour une IA",
@@ -860,6 +926,11 @@ const I18N = {
     "lib.custom": "Exercice libre…",
     "eq.machine": "Machine", "eq.dumbbell": "Haltère", "eq.kettlebell": "Kettlebell",
     "eq.barbell": "Barre", "eq.bodyweight": "Poids de corps",
+    "sm.chest": "Pectoraux", "sm.lats": "Grand dorsal", "sm.upback": "Haut du dos", "sm.traps": "Trapèzes", "sm.lowback": "Lombaires",
+    "sm.frontdelt": "Deltoïde antérieur", "sm.sidedelt": "Deltoïde latéral", "sm.reardelt": "Deltoïde postérieur",
+    "sm.biceps": "Biceps", "sm.triceps": "Triceps", "sm.forearms": "Avant-bras",
+    "sm.quads": "Quadriceps", "sm.hams": "Ischio-jambiers", "sm.glutes": "Fessiers", "sm.adductors": "Adducteurs", "sm.calves": "Mollets",
+    "sm.abs": "Abdominaux", "sm.obliques": "Obliques",
     "mg.chest": "Pectoraux", "mg.back": "Dos", "mg.shoulders": "Épaules",
     "mg.arms": "Bras", "mg.legs": "Jambes", "mg.core": "Core",
 
@@ -869,6 +940,7 @@ const I18N = {
     "cal.plan.add": "+ Planifier une séance",
     "cal.planned.ok": "Séance planifiée ✓",
     "cal.confirm.rm": "Retirer cette séance planifiée ?",
+    "cal.notpl": "Le modèle de cette séance n'existe plus.",
     "cal.busy": "Termine ou abandonne la séance en cours avant d'en lancer une autre.",
     "cal.legend.strength": "Muscu", "cal.legend.planned": "Prévu",
     "act.swim": "Natation", "act.row": "Rameur", "act.walk": "Marche", "act.skitour": "Ski de rando",
@@ -885,7 +957,7 @@ const I18N = {
     "prog.strengthsessions": "Muscu", "prog.cardiosessions": "Cardio",
     "prog.bw.title": "Poids de corps", "prog.bw.add": "Enregistrer",
     "prog.bw.ph": "kg", "prog.bw.empty": "Note ton poids pour suivre le contexte de ta progression.",
-    "prog.bw.saved": "Poids enregistré ✓", "prog.bw.delta": "{d} kg sur 30 jours",
+    "prog.bw.saved": "Poids enregistré ✓", "prog.bw.delta": "{d} kg en {n} jours",
     "prog.records.title": "Records par exercice",
     "prog.records.empty": "Enregistre quelques séances : tes records apparaîtront ici.",
     "prog.best": "meilleure série", "prog.e1rm": "1RM estimé",
@@ -897,7 +969,7 @@ const I18N = {
     "dash.tonnage.trend": "Tonnage par période", "dash.km.trend": "Distance par période",
     "dash.mg.title": "Par groupe musculaire", "dash.mg.other": "Autre",
     "dash.pushpull": "Poussée / tirage : {v}",
-    "dash.pushpull.hint": "pectoraux et épaules rapportés au dos ; les bras sont écartés, le groupe mêle biceps et triceps",
+    "dash.pushpull.hint": "développés et élévations rapportés aux tirages et à l'arrière d'épaule ; bras, trapèzes et soulevé de terre écartés",
     "dash.cardio.title": "Cardio", "dash.cardio.easy": "Sorties faciles", "dash.cardio.hard": "Intervalles et tempo",
     "dash.cardio.hint": "Allures séparées : mélanger une sortie longue et une séance d'intervalles ne veut rien dire.",
     "dash.outings": "sorties", "dash.nohr": "FC absente",
@@ -949,6 +1021,7 @@ const I18N = {
     "dash.density.hint": "Density and gym time cover timed sessions only; earlier sessions are excluded rather than counted as zero.",
     "c.sec": "s", "c.kg": "kg", "c.km": "km", "c.settings": "Settings", "c.language": "Language",
 
+    "storage.full": "The browser refused the last write, most likely for lack of space. Export your JSON backup before closing the app.",
     "storage.warn": "Local storage is unavailable in this preview. Once the file is opened in your phone's browser, your data will be saved properly.",
 
     "start.strength.eyebrow": "Strength", "start.strength.title": "Load a session",
@@ -968,6 +1041,7 @@ const I18N = {
     "active.exname": "Exercise name:",
     "active.blankname": "Session name:", "active.blankdefault": "Free session",
 
+    "sets.secs": "Seconds",
     "sets.n": "#", "sets.reps": "Reps", "sets.weight": "Load (kg)",
     "set.add": "+ Set", "set.rm": "– Set",
     "last.hint": "last time: {s}×{r} at {w} kg",
@@ -1026,6 +1100,7 @@ const I18N = {
     "data.mode.merge": "Merge", "data.mode.replace": "Replace everything",
     "data.replace.confirm": "Permanently replace all your data with this backup?",
     "data.restored": "Backup restored ✓",
+    "data.merged.skipped": "{n} template(s) already present, kept as is.",
     "data.merged": "Merged: +{t} templates, +{h} sessions, +{p} planned, +{b} weigh-ins",
     "data.mergednone": "Nothing to add, it was all there already.",
     "data.aibrief": "Copy the brief for an AI",
@@ -1052,6 +1127,11 @@ const I18N = {
     "lib.custom": "Custom exercise…",
     "eq.machine": "Machine", "eq.dumbbell": "Dumbbell", "eq.kettlebell": "Kettlebell",
     "eq.barbell": "Barbell", "eq.bodyweight": "Bodyweight",
+    "sm.chest": "Chest", "sm.lats": "Lats", "sm.upback": "Upper back", "sm.traps": "Traps", "sm.lowback": "Lower back",
+    "sm.frontdelt": "Front delts", "sm.sidedelt": "Side delts", "sm.reardelt": "Rear delts",
+    "sm.biceps": "Biceps", "sm.triceps": "Triceps", "sm.forearms": "Forearms",
+    "sm.quads": "Quads", "sm.hams": "Hamstrings", "sm.glutes": "Glutes", "sm.adductors": "Adductors", "sm.calves": "Calves",
+    "sm.abs": "Abs", "sm.obliques": "Obliques",
     "mg.chest": "Chest", "mg.back": "Back", "mg.shoulders": "Shoulders",
     "mg.arms": "Arms", "mg.legs": "Legs", "mg.core": "Core",
 
@@ -1061,6 +1141,7 @@ const I18N = {
     "cal.plan.add": "+ Plan a session",
     "cal.planned.ok": "Session planned ✓",
     "cal.confirm.rm": "Remove this planned session?",
+    "cal.notpl": "This session's template no longer exists.",
     "cal.busy": "Finish or discard the current session before starting another one.",
     "cal.legend.strength": "Strength", "cal.legend.planned": "Planned",
     "act.swim": "Swim", "act.row": "Rowing", "act.walk": "Walk", "act.skitour": "Ski touring",
@@ -1077,7 +1158,7 @@ const I18N = {
     "prog.strengthsessions": "Strength", "prog.cardiosessions": "Cardio",
     "prog.bw.title": "Body weight", "prog.bw.add": "Save",
     "prog.bw.ph": "kg", "prog.bw.empty": "Log your weight to give your progress some context.",
-    "prog.bw.saved": "Weight saved ✓", "prog.bw.delta": "{d} kg over 30 days",
+    "prog.bw.saved": "Weight saved ✓", "prog.bw.delta": "{d} kg in {n} days",
     "prog.records.title": "Records per exercise",
     "prog.records.empty": "Log a few sessions and your records will appear here.",
     "prog.best": "best set", "prog.e1rm": "estimated 1RM",
@@ -1089,7 +1170,7 @@ const I18N = {
     "dash.tonnage.trend": "Tonnage per period", "dash.km.trend": "Distance per period",
     "dash.mg.title": "By muscle group", "dash.mg.other": "Other",
     "dash.pushpull": "Push / pull: {v}",
-    "dash.pushpull.hint": "chest and shoulders over back; arms are left out, the group mixes biceps and triceps",
+    "dash.pushpull.hint": "presses and raises over rows, pulldowns and rear delts; arms, traps and deadlifts are left out",
     "dash.cardio.title": "Cardio", "dash.cardio.easy": "Easy outings", "dash.cardio.hard": "Intervals and tempo",
     "dash.cardio.hint": "Paces kept apart: averaging a long run with an interval session means nothing.",
     "dash.outings": "outings", "dash.nohr": "no HR",
@@ -1141,6 +1222,7 @@ const I18N = {
     "dash.density.hint": "Densità e tempo in palestra riguardano solo le sessioni con orario; quelle precedenti sono escluse invece di contare zero.",
     "c.sec": "s", "c.kg": "kg", "c.km": "km", "c.settings": "Impostazioni", "c.language": "Lingua",
 
+    "storage.full": "Il browser ha rifiutato l'ultima scrittura, probabilmente per mancanza di spazio. Esporta il backup JSON prima di chiudere l'app.",
     "storage.warn": "L'archiviazione locale non è disponibile in questa anteprima. Una volta aperto il file nel browser del telefono, i dati verranno salvati correttamente.",
 
     "start.strength.eyebrow": "Pesi", "start.strength.title": "Carica una sessione",
@@ -1160,6 +1242,7 @@ const I18N = {
     "active.exname": "Nome dell'esercizio:",
     "active.blankname": "Nome della sessione:", "active.blankdefault": "Sessione libera",
 
+    "sets.secs": "Secondi",
     "sets.n": "#", "sets.reps": "Rip.", "sets.weight": "Carico (kg)",
     "set.add": "+ Serie", "set.rm": "– Serie",
     "last.hint": "ultima volta: {s}×{r} a {w} kg",
@@ -1218,6 +1301,7 @@ const I18N = {
     "data.mode.merge": "Unisci", "data.mode.replace": "Sostituisci tutto",
     "data.replace.confirm": "Sostituire definitivamente tutti i tuoi dati con questo backup?",
     "data.restored": "Backup ripristinato ✓",
+    "data.merged.skipped": "{n} scheda/e già presente/i, lasciata/e com'era/erano.",
     "data.merged": "Unione: +{t} schede, +{h} sessioni, +{p} in programma, +{b} pesate",
     "data.mergednone": "Niente da aggiungere, c'era già tutto.",
     "data.aibrief": "Copia le istruzioni per un'IA",
@@ -1244,6 +1328,11 @@ const I18N = {
     "lib.custom": "Esercizio libero…",
     "eq.machine": "Macchina", "eq.dumbbell": "Manubrio", "eq.kettlebell": "Kettlebell",
     "eq.barbell": "Bilanciere", "eq.bodyweight": "Corpo libero",
+    "sm.chest": "Pettorali", "sm.lats": "Gran dorsale", "sm.upback": "Parte alta della schiena", "sm.traps": "Trapezi", "sm.lowback": "Lombari",
+    "sm.frontdelt": "Deltoide anteriore", "sm.sidedelt": "Deltoide laterale", "sm.reardelt": "Deltoide posteriore",
+    "sm.biceps": "Bicipiti", "sm.triceps": "Tricipiti", "sm.forearms": "Avambracci",
+    "sm.quads": "Quadricipiti", "sm.hams": "Femorali", "sm.glutes": "Glutei", "sm.adductors": "Adduttori", "sm.calves": "Polpacci",
+    "sm.abs": "Addominali", "sm.obliques": "Obliqui",
     "mg.chest": "Pettorali", "mg.back": "Schiena", "mg.shoulders": "Spalle",
     "mg.arms": "Braccia", "mg.legs": "Gambe", "mg.core": "Core",
 
@@ -1253,6 +1342,7 @@ const I18N = {
     "cal.plan.add": "+ Pianifica una sessione",
     "cal.planned.ok": "Sessione pianificata ✓",
     "cal.confirm.rm": "Rimuovere questa sessione pianificata?",
+    "cal.notpl": "La scheda di questa sessione non esiste più.",
     "cal.busy": "Concludi o abbandona la sessione in corso prima di avviarne un'altra.",
     "cal.legend.strength": "Pesi", "cal.legend.planned": "Previsto",
     "act.swim": "Nuoto", "act.row": "Vogatore", "act.walk": "Camminata", "act.skitour": "Scialpinismo",
@@ -1269,7 +1359,7 @@ const I18N = {
     "prog.strengthsessions": "Pesi", "prog.cardiosessions": "Cardio",
     "prog.bw.title": "Peso corporeo", "prog.bw.add": "Salva",
     "prog.bw.ph": "kg", "prog.bw.empty": "Annota il peso per dare contesto ai tuoi progressi.",
-    "prog.bw.saved": "Peso salvato ✓", "prog.bw.delta": "{d} kg in 30 giorni",
+    "prog.bw.saved": "Peso salvato ✓", "prog.bw.delta": "{d} kg in {n} giorni",
     "prog.records.title": "Record per esercizio",
     "prog.records.empty": "Registra qualche sessione: i tuoi record appariranno qui.",
     "prog.best": "serie migliore", "prog.e1rm": "1RM stimato",
@@ -1281,7 +1371,7 @@ const I18N = {
     "dash.tonnage.trend": "Volume per periodo", "dash.km.trend": "Distanza per periodo",
     "dash.mg.title": "Per gruppo muscolare", "dash.mg.other": "Altro",
     "dash.pushpull": "Spinta / trazione: {v}",
-    "dash.pushpull.hint": "pettorali e spalle rapportati alla schiena; le braccia restano fuori, il gruppo mescola bicipiti e tricipiti",
+    "dash.pushpull.hint": "spinte e alzate rapportate a tirate e deltoide posteriore; braccia, trapezi e stacchi restano fuori",
     "dash.cardio.title": "Cardio", "dash.cardio.easy": "Uscite facili", "dash.cardio.hard": "Intervalli e tempo",
     "dash.cardio.hint": "Passi tenuti distinti: mediare un lungo con una seduta di intervalli non significa nulla.",
     "dash.outings": "uscite", "dash.nohr": "FC assente",
@@ -1334,7 +1424,12 @@ function locale() { return LOCALES[lang] || "fr-FR"; }
 
 /* =====================================================================
    3. BIBLIOTHÈQUE D'EXERCICES
-   Deux dimensions : eq = matériel, mg = groupe musculaire.
+   Trois dimensions : eq = matériel, mg = groupe musculaire, sub = muscle principal.
+   Attributs facultatifs :
+     u: "s"      l'effort se compte en secondes et non en répétitions (gainage, chaise) ;
+     one: true   un seul haltère, tenu à deux mains : la charge ne compte pas double ;
+     mv          sens du mouvement, quand il ne découle pas du muscle principal.
+   Ne jamais renommer ni retirer un `id` : l'historique s'y rattache.
    L'élastique est volontairement exclu (cahier des charges).
    ===================================================================== */
 
@@ -1343,111 +1438,153 @@ const MUSCLES = ["chest", "back", "shoulders", "arms", "legs", "core"];
 
 const LIBRARY = [
   /* --- Pectoraux --- */
-  { id: "bench_bb",         eq: "barbell",    mg: "chest", fr: "Développé couché",           en: "Bench press",             it: "Panca piana" },
-  { id: "incline_bench_bb", eq: "barbell",    mg: "chest", fr: "Développé incliné",          en: "Incline bench press",     it: "Panca inclinata" },
-  { id: "decline_bench_bb", eq: "barbell",    mg: "chest", fr: "Développé décliné",          en: "Decline bench press",     it: "Panca declinata" },
-  { id: "bench_db",         eq: "dumbbell",   mg: "chest", fr: "Développé couché haltères",  en: "Dumbbell bench press",    it: "Panca con manubri" },
-  { id: "incline_bench_db", eq: "dumbbell",   mg: "chest", fr: "Développé incliné haltères", en: "Incline dumbbell press",  it: "Panca inclinata con manubri" },
-  { id: "fly_db",           eq: "dumbbell",   mg: "chest", fr: "Écarté couché",              en: "Dumbbell fly",            it: "Croci su panca" },
-  { id: "chest_press_m",    eq: "machine",    mg: "chest", fr: "Presse à pectoraux",         en: "Chest press machine",     it: "Chest press" },
-  { id: "pec_deck",         eq: "machine",    mg: "chest", fr: "Pec deck",                   en: "Pec deck",                it: "Pectoral machine" },
-  { id: "cable_crossover",  eq: "machine",    mg: "chest", fr: "Poulie vis-à-vis",           en: "Cable crossover",         it: "Croci ai cavi" },
-  { id: "pushup",           eq: "bodyweight", mg: "chest", fr: "Pompes",                     en: "Push-up",                 it: "Piegamenti" },
-  { id: "decline_pushup",   eq: "bodyweight", mg: "chest", fr: "Pompes déclinées",           en: "Decline push-up",         it: "Piegamenti declinati" },
-  { id: "chest_dip",        eq: "bodyweight", mg: "chest", fr: "Dips poitrine",              en: "Chest dip",               it: "Dip per pettorali" },
-  { id: "floor_press_kb",   eq: "kettlebell", mg: "chest", fr: "Développé au sol kettlebell",en: "Kettlebell floor press",  it: "Floor press con kettlebell" },
+  { id: "bench_bb",         eq: "barbell",    mg: "chest", sub: "chest", fr: "Développé couché",           en: "Bench press",             it: "Panca piana" },
+  { id: "incline_bench_bb", eq: "barbell",    mg: "chest", sub: "chest", fr: "Développé incliné",          en: "Incline bench press",     it: "Panca inclinata" },
+  { id: "decline_bench_bb", eq: "barbell",    mg: "chest", sub: "chest", fr: "Développé décliné",          en: "Decline bench press",     it: "Panca declinata" },
+  { id: "bench_db",         eq: "dumbbell",   mg: "chest", sub: "chest", fr: "Développé couché haltères",  en: "Dumbbell bench press",    it: "Panca con manubri" },
+  { id: "incline_bench_db", eq: "dumbbell",   mg: "chest", sub: "chest", fr: "Développé incliné haltères", en: "Incline dumbbell press",  it: "Panca inclinata con manubri" },
+  { id: "fly_db",           eq: "dumbbell",   mg: "chest", sub: "chest", fr: "Écarté couché",              en: "Dumbbell fly",            it: "Croci su panca" },
+  { id: "chest_press_m",    eq: "machine",    mg: "chest", sub: "chest", fr: "Presse à pectoraux",         en: "Chest press machine",     it: "Chest press" },
+  { id: "pec_deck",         eq: "machine",    mg: "chest", sub: "chest", fr: "Pec deck",                   en: "Pec deck",                it: "Pectoral machine" },
+  { id: "cable_crossover",  eq: "machine",    mg: "chest", sub: "chest", fr: "Poulie vis-à-vis",           en: "Cable crossover",         it: "Croci ai cavi" },
+  { id: "pushup",           eq: "bodyweight", mg: "chest", sub: "chest", fr: "Pompes",                     en: "Push-up",                 it: "Piegamenti" },
+  { id: "decline_pushup",   eq: "bodyweight", mg: "chest", sub: "chest", fr: "Pompes déclinées",           en: "Decline push-up",         it: "Piegamenti declinati" },
+  { id: "chest_dip",        eq: "bodyweight", mg: "chest", sub: "chest", fr: "Dips poitrine",              en: "Chest dip",               it: "Dip per pettorali" },
+  { id: "floor_press_kb",   eq: "kettlebell", mg: "chest", sub: "chest", fr: "Développé au sol kettlebell",en: "Kettlebell floor press",  it: "Floor press con kettlebell" },
+  { id: "incline_press_m",  eq: "machine",    mg: "chest", sub: "chest", fr: "Presse inclinée machine",    en: "Incline chest press machine", it: "Chest press inclinata" },
+  { id: "incline_fly_db",   eq: "dumbbell",   mg: "chest", sub: "chest", fr: "Écarté incliné",             en: "Incline dumbbell fly",     it: "Croci su panca inclinata" },
 
   /* --- Dos --- */
-  { id: "deadlift",         eq: "barbell",    mg: "back", fr: "Soulevé de terre",            en: "Deadlift",                it: "Stacco da terra" },
-  { id: "barbell_row",      eq: "barbell",    mg: "back", fr: "Rowing barre",                en: "Barbell row",             it: "Rematore con bilanciere" },
-  { id: "pendlay_row",      eq: "barbell",    mg: "back", fr: "Rowing Pendlay",              en: "Pendlay row",             it: "Pendlay row" },
-  { id: "shrug_bb",         eq: "barbell",    mg: "back", fr: "Shrug barre",                 en: "Barbell shrug",           it: "Scrollate con bilanciere" },
-  { id: "db_row",           eq: "dumbbell",   mg: "back", fr: "Rowing haltère",              en: "Dumbbell row",            it: "Rematore con manubrio" },
-  { id: "pullover_db",      eq: "dumbbell",   mg: "back", fr: "Pull-over haltère",           en: "Dumbbell pullover",       it: "Pullover con manubrio" },
-  { id: "shrug_db",         eq: "dumbbell",   mg: "back", fr: "Shrug haltères",              en: "Dumbbell shrug",          it: "Scrollate con manubri" },
-  { id: "lat_pulldown",     eq: "machine",    mg: "back", fr: "Tirage vertical",             en: "Lat pulldown",            it: "Lat machine" },
-  { id: "seated_row",       eq: "machine",    mg: "back", fr: "Tirage horizontal",           en: "Seated cable row",        it: "Pulley basso" },
-  { id: "face_pull",        eq: "machine",    mg: "back", fr: "Face pull",                   en: "Face pull",               it: "Face pull" },
-  { id: "straight_arm_pd",  eq: "machine",    mg: "back", fr: "Tirage bras tendus",          en: "Straight-arm pulldown",   it: "Pulldown a braccia tese" },
-  { id: "t_bar_row",        eq: "machine",    mg: "back", fr: "Rowing T-bar",                en: "T-bar row",               it: "Rematore a T" },
-  { id: "pullup",           eq: "bodyweight", mg: "back", fr: "Tractions pronation",         en: "Pull-up",                 it: "Trazioni prone" },
-  { id: "chinup",           eq: "bodyweight", mg: "back", fr: "Tractions supination",        en: "Chin-up",                 it: "Trazioni supine" },
-  { id: "inverted_row",     eq: "bodyweight", mg: "back", fr: "Rowing australien",           en: "Inverted row",            it: "Rematore inverso" },
-  { id: "back_extension",   eq: "bodyweight", mg: "back", fr: "Extension lombaire",          en: "Back extension",          it: "Iperestensioni" },
-  { id: "kb_swing",         eq: "kettlebell", mg: "back", fr: "Swing kettlebell",            en: "Kettlebell swing",        it: "Swing con kettlebell" },
-  { id: "kb_row",           eq: "kettlebell", mg: "back", fr: "Rowing kettlebell",           en: "Kettlebell row",          it: "Rematore con kettlebell" },
+  { id: "deadlift",         eq: "barbell",    mg: "back", sub: "lowback", fr: "Soulevé de terre",            en: "Deadlift",                it: "Stacco da terra" },
+  { id: "barbell_row",      eq: "barbell",    mg: "back", sub: "upback", fr: "Rowing barre",                en: "Barbell row",             it: "Rematore con bilanciere" },
+  { id: "pendlay_row",      eq: "barbell",    mg: "back", sub: "upback", fr: "Rowing Pendlay",              en: "Pendlay row",             it: "Pendlay row" },
+  { id: "shrug_bb",         eq: "barbell",    mg: "back", sub: "traps", fr: "Shrug barre",                 en: "Barbell shrug",           it: "Scrollate con bilanciere" },
+  { id: "db_row",           eq: "dumbbell",   mg: "back", sub: "upback", fr: "Rowing haltère",              en: "Dumbbell row",            it: "Rematore con manubrio" },
+  { id: "pullover_db",      eq: "dumbbell",   mg: "back", sub: "lats", fr: "Pull-over haltère",           en: "Dumbbell pullover",       it: "Pullover con manubrio", one: true },
+  { id: "shrug_db",         eq: "dumbbell",   mg: "back", sub: "traps", fr: "Shrug haltères",              en: "Dumbbell shrug",          it: "Scrollate con manubri" },
+  { id: "lat_pulldown",     eq: "machine",    mg: "back", sub: "lats", fr: "Tirage vertical",             en: "Lat pulldown",            it: "Lat machine" },
+  { id: "seated_row",       eq: "machine",    mg: "back", sub: "upback", fr: "Tirage horizontal",           en: "Seated cable row",        it: "Pulley basso" },
+  { id: "face_pull",        eq: "machine",    mg: "back", sub: "upback", fr: "Face pull",                   en: "Face pull",               it: "Face pull" },
+  { id: "straight_arm_pd",  eq: "machine",    mg: "back", sub: "lats", fr: "Tirage bras tendus",          en: "Straight-arm pulldown",   it: "Pulldown a braccia tese" },
+  { id: "t_bar_row",        eq: "machine",    mg: "back", sub: "upback", fr: "Rowing T-bar",                en: "T-bar row",               it: "Rematore a T" },
+  { id: "pullup",           eq: "bodyweight", mg: "back", sub: "lats", fr: "Tractions pronation",         en: "Pull-up",                 it: "Trazioni prone" },
+  { id: "chinup",           eq: "bodyweight", mg: "back", sub: "lats", fr: "Tractions supination",        en: "Chin-up",                 it: "Trazioni supine" },
+  { id: "inverted_row",     eq: "bodyweight", mg: "back", sub: "upback", fr: "Rowing australien",           en: "Inverted row",            it: "Rematore inverso" },
+  { id: "back_extension",   eq: "bodyweight", mg: "back", sub: "lowback", fr: "Extension lombaire",          en: "Back extension",          it: "Iperestensioni" },
+  { id: "kb_row",           eq: "kettlebell", mg: "back", sub: "upback", fr: "Rowing kettlebell",           en: "Kettlebell row",          it: "Rematore con kettlebell" },
+  { id: "chest_sup_row_db", eq: "dumbbell",   mg: "back", sub: "upback", fr: "Rowing haltères buste appuyé", en: "Chest-supported dumbbell row", it: "Rematore con manubri a petto appoggiato" },
+  { id: "row_m",            eq: "machine",    mg: "back", sub: "upback", fr: "Rowing assis machine",       en: "Seated row machine",       it: "Rematore alla macchina" },
+  { id: "close_pulldown",   eq: "machine",    mg: "back", sub: "lats", fr: "Tirage vertical prise serrée", en: "Close-grip lat pulldown",  it: "Lat machine presa stretta" },
+  { id: "dead_hang",        eq: "bodyweight", mg: "back", sub: "lats", fr: "Suspension à la barre",      en: "Dead hang",                it: "Sospensione alla sbarra", u: "s" },
 
   /* --- Épaules --- */
-  { id: "ohp_bb",           eq: "barbell",    mg: "shoulders", fr: "Développé militaire",    en: "Overhead press",          it: "Military press" },
-  { id: "upright_row",      eq: "barbell",    mg: "shoulders", fr: "Rowing menton",          en: "Upright row",             it: "Tirate al mento" },
-  { id: "push_press",       eq: "barbell",    mg: "shoulders", fr: "Push press",             en: "Push press",              it: "Push press" },
-  { id: "ohp_db",           eq: "dumbbell",   mg: "shoulders", fr: "Développé épaules haltères", en: "Dumbbell shoulder press", it: "Lento avanti con manubri" },
-  { id: "lateral_raise",    eq: "dumbbell",   mg: "shoulders", fr: "Élévations latérales",   en: "Lateral raise",           it: "Alzate laterali" },
-  { id: "front_raise",      eq: "dumbbell",   mg: "shoulders", fr: "Élévations frontales",   en: "Front raise",             it: "Alzate frontali" },
-  { id: "reverse_fly",      eq: "dumbbell",   mg: "shoulders", fr: "Oiseau",                 en: "Reverse fly",             it: "Alzate a 90 gradi" },
-  { id: "shoulder_press_m", eq: "machine",    mg: "shoulders", fr: "Développé épaules machine", en: "Shoulder press machine", it: "Shoulder press" },
-  { id: "cable_lat_raise",  eq: "machine",    mg: "shoulders", fr: "Élévations latérales poulie", en: "Cable lateral raise", it: "Alzate laterali ai cavi" },
-  { id: "rear_delt_m",      eq: "machine",    mg: "shoulders", fr: "Deltoïde postérieur machine", en: "Rear delt machine",  it: "Macchina deltoidi posteriori" },
-  { id: "kb_press",         eq: "kettlebell", mg: "shoulders", fr: "Développé kettlebell",   en: "Kettlebell overhead press", it: "Military press con kettlebell" },
-  { id: "pike_pushup",      eq: "bodyweight", mg: "shoulders", fr: "Pompes piquées",         en: "Pike push-up",            it: "Piegamenti pike" },
+  { id: "ohp_bb",           eq: "barbell",    mg: "shoulders", sub: "frontdelt", fr: "Développé militaire",    en: "Overhead press",          it: "Military press" },
+  { id: "upright_row",      eq: "barbell",    mg: "shoulders", sub: "sidedelt", fr: "Rowing menton",          en: "Upright row",             it: "Tirate al mento", mv: "pull" },
+  { id: "push_press",       eq: "barbell",    mg: "shoulders", sub: "frontdelt", fr: "Push press",             en: "Push press",              it: "Push press" },
+  { id: "ohp_db",           eq: "dumbbell",   mg: "shoulders", sub: "frontdelt", fr: "Développé épaules haltères", en: "Dumbbell shoulder press", it: "Lento avanti con manubri" },
+  { id: "lateral_raise",    eq: "dumbbell",   mg: "shoulders", sub: "sidedelt", fr: "Élévations latérales",   en: "Lateral raise",           it: "Alzate laterali" },
+  { id: "front_raise",      eq: "dumbbell",   mg: "shoulders", sub: "frontdelt", fr: "Élévations frontales",   en: "Front raise",             it: "Alzate frontali" },
+  { id: "reverse_fly",      eq: "dumbbell",   mg: "shoulders", sub: "reardelt", fr: "Oiseau",                 en: "Reverse fly",             it: "Alzate a 90 gradi" },
+  { id: "shoulder_press_m", eq: "machine",    mg: "shoulders", sub: "frontdelt", fr: "Développé épaules machine", en: "Shoulder press machine", it: "Shoulder press" },
+  { id: "cable_lat_raise",  eq: "machine",    mg: "shoulders", sub: "sidedelt", fr: "Élévations latérales poulie", en: "Cable lateral raise", it: "Alzate laterali ai cavi" },
+  { id: "rear_delt_m",      eq: "machine",    mg: "shoulders", sub: "reardelt", fr: "Deltoïde postérieur machine", en: "Rear delt machine",  it: "Macchina deltoidi posteriori" },
+  { id: "kb_press",         eq: "kettlebell", mg: "shoulders", sub: "frontdelt", fr: "Développé kettlebell",   en: "Kettlebell overhead press", it: "Military press con kettlebell" },
+  { id: "pike_pushup",      eq: "bodyweight", mg: "shoulders", sub: "frontdelt", fr: "Pompes piquées",         en: "Pike push-up",            it: "Piegamenti pike" },
+  { id: "arnold_press",     eq: "dumbbell",   mg: "shoulders", sub: "frontdelt", fr: "Développé Arnold",           en: "Arnold press",             it: "Arnold press" },
+  { id: "landmine_press",   eq: "barbell",    mg: "shoulders", sub: "frontdelt", fr: "Développé landmine",         en: "Landmine press",           it: "Landmine press" },
+  { id: "cable_rear_fly",   eq: "machine",    mg: "shoulders", sub: "reardelt", fr: "Oiseau à la poulie",         en: "Cable rear delt fly",      it: "Alzate posteriori ai cavi" },
 
   /* --- Bras --- */
-  { id: "barbell_curl",     eq: "barbell",    mg: "arms", fr: "Curl barre",                  en: "Barbell curl",            it: "Curl con bilanciere" },
-  { id: "ez_curl",          eq: "barbell",    mg: "arms", fr: "Curl EZ",                     en: "EZ-bar curl",             it: "Curl con bilanciere EZ" },
-  { id: "skull_crusher",    eq: "barbell",    mg: "arms", fr: "Barre au front",              en: "Skull crusher",           it: "French press" },
-  { id: "close_grip_bench", eq: "barbell",    mg: "arms", fr: "Développé prise serrée",      en: "Close-grip bench press",  it: "Panca presa stretta" },
-  { id: "db_curl",          eq: "dumbbell",   mg: "arms", fr: "Curl haltères",               en: "Dumbbell curl",           it: "Curl con manubri" },
-  { id: "hammer_curl",      eq: "dumbbell",   mg: "arms", fr: "Curl marteau",                en: "Hammer curl",             it: "Curl a martello" },
-  { id: "incline_curl",     eq: "dumbbell",   mg: "arms", fr: "Curl incliné",                en: "Incline dumbbell curl",   it: "Curl su panca inclinata" },
-  { id: "oh_triceps_ext",   eq: "dumbbell",   mg: "arms", fr: "Extension nuque haltère",     en: "Overhead triceps extension", it: "French press con manubrio" },
-  { id: "kickback",         eq: "dumbbell",   mg: "arms", fr: "Kickback triceps",            en: "Triceps kickback",        it: "Kickback" },
-  { id: "triceps_pushdown", eq: "machine",    mg: "arms", fr: "Extension triceps poulie",    en: "Triceps pushdown",        it: "Push down ai cavi" },
-  { id: "rope_pushdown",    eq: "machine",    mg: "arms", fr: "Corde triceps",               en: "Rope pushdown",           it: "Push down con corda" },
-  { id: "preacher_curl_m",  eq: "machine",    mg: "arms", fr: "Curl pupitre machine",        en: "Preacher curl machine",   it: "Curl alla panca Scott" },
-  { id: "cable_curl",       eq: "machine",    mg: "arms", fr: "Curl poulie basse",           en: "Cable curl",              it: "Curl ai cavi" },
-  { id: "triceps_dip",      eq: "bodyweight", mg: "arms", fr: "Dips triceps",                en: "Triceps dip",             it: "Dip per tricipiti" },
-  { id: "diamond_pushup",   eq: "bodyweight", mg: "arms", fr: "Pompes diamant",              en: "Diamond push-up",         it: "Piegamenti diamante" },
-  { id: "kb_curl",          eq: "kettlebell", mg: "arms", fr: "Curl kettlebell",             en: "Kettlebell curl",         it: "Curl con kettlebell" },
+  { id: "barbell_curl",     eq: "barbell",    mg: "arms", sub: "biceps", fr: "Curl barre",                  en: "Barbell curl",            it: "Curl con bilanciere" },
+  { id: "ez_curl",          eq: "barbell",    mg: "arms", sub: "biceps", fr: "Curl EZ",                     en: "EZ-bar curl",             it: "Curl con bilanciere EZ" },
+  { id: "skull_crusher",    eq: "barbell",    mg: "arms", sub: "triceps", fr: "Barre au front",              en: "Skull crusher",           it: "French press" },
+  { id: "close_grip_bench", eq: "barbell",    mg: "arms", sub: "triceps", fr: "Développé prise serrée",      en: "Close-grip bench press",  it: "Panca presa stretta" },
+  { id: "db_curl",          eq: "dumbbell",   mg: "arms", sub: "biceps", fr: "Curl haltères",               en: "Dumbbell curl",           it: "Curl con manubri" },
+  { id: "hammer_curl",      eq: "dumbbell",   mg: "arms", sub: "biceps", fr: "Curl marteau",                en: "Hammer curl",             it: "Curl a martello" },
+  { id: "incline_curl",     eq: "dumbbell",   mg: "arms", sub: "biceps", fr: "Curl incliné",                en: "Incline dumbbell curl",   it: "Curl su panca inclinata" },
+  { id: "oh_triceps_ext",   eq: "dumbbell",   mg: "arms", sub: "triceps", fr: "Extension nuque haltère",     en: "Overhead triceps extension", it: "French press con manubrio", one: true },
+  { id: "kickback",         eq: "dumbbell",   mg: "arms", sub: "triceps", fr: "Kickback triceps",            en: "Triceps kickback",        it: "Kickback" },
+  { id: "triceps_pushdown", eq: "machine",    mg: "arms", sub: "triceps", fr: "Extension triceps poulie",    en: "Triceps pushdown",        it: "Push down ai cavi" },
+  { id: "rope_pushdown",    eq: "machine",    mg: "arms", sub: "triceps", fr: "Corde triceps",               en: "Rope pushdown",           it: "Push down con corda" },
+  { id: "preacher_curl_m",  eq: "machine",    mg: "arms", sub: "biceps", fr: "Curl pupitre machine",        en: "Preacher curl machine",   it: "Curl alla panca Scott" },
+  { id: "cable_curl",       eq: "machine",    mg: "arms", sub: "biceps", fr: "Curl poulie basse",           en: "Cable curl",              it: "Curl ai cavi" },
+  { id: "triceps_dip",      eq: "bodyweight", mg: "arms", sub: "triceps", fr: "Dips triceps",                en: "Triceps dip",             it: "Dip per tricipiti" },
+  { id: "diamond_pushup",   eq: "bodyweight", mg: "arms", sub: "triceps", fr: "Pompes diamant",              en: "Diamond push-up",         it: "Piegamenti diamante" },
+  { id: "kb_curl",          eq: "kettlebell", mg: "arms", sub: "biceps", fr: "Curl kettlebell",             en: "Kettlebell curl",         it: "Curl con kettlebell" },
+  { id: "preacher_curl_ez", eq: "barbell",    mg: "arms", sub: "biceps", fr: "Curl pupitre barre EZ",      en: "EZ-bar preacher curl",     it: "Curl EZ alla panca Scott" },
+  { id: "concentration_curl", eq: "dumbbell",   mg: "arms", sub: "biceps", fr: "Curl concentré",             en: "Concentration curl",       it: "Curl concentrato" },
+  { id: "cable_oh_ext",     eq: "machine",    mg: "arms", sub: "triceps", fr: "Extension nuque à la poulie", en: "Overhead cable triceps extension", it: "Estensioni sopra la testa ai cavi" },
+  { id: "reverse_curl",     eq: "barbell",    mg: "arms", sub: "forearms", fr: "Curl inversé",               en: "Reverse curl",             it: "Curl inverso" },
+  { id: "wrist_curl",       eq: "barbell",    mg: "arms", sub: "forearms", fr: "Flexion des poignets",       en: "Wrist curl",               it: "Curl dei polsi" },
 
   /* --- Jambes --- */
-  { id: "back_squat",       eq: "barbell",    mg: "legs", fr: "Squat",                       en: "Back squat",              it: "Squat" },
-  { id: "front_squat",      eq: "barbell",    mg: "legs", fr: "Front squat",                 en: "Front squat",             it: "Front squat" },
-  { id: "rdl_bb",           eq: "barbell",    mg: "legs", fr: "Soulevé de terre jambes tendues", en: "Romanian deadlift",   it: "Stacco rumeno" },
-  { id: "lunge_bb",         eq: "barbell",    mg: "legs", fr: "Fentes barre",                en: "Barbell lunge",           it: "Affondi con bilanciere" },
-  { id: "hip_thrust",       eq: "barbell",    mg: "legs", fr: "Hip thrust",                  en: "Hip thrust",              it: "Hip thrust" },
-  { id: "calf_raise_bb",    eq: "barbell",    mg: "legs", fr: "Mollets debout barre",        en: "Barbell calf raise",      it: "Calf raise con bilanciere" },
-  { id: "lunge_db",         eq: "dumbbell",   mg: "legs", fr: "Fentes haltères",             en: "Dumbbell lunge",          it: "Affondi con manubri" },
-  { id: "bulgarian_split",  eq: "dumbbell",   mg: "legs", fr: "Squat bulgare",               en: "Bulgarian split squat",   it: "Affondo bulgaro" },
-  { id: "rdl_db",           eq: "dumbbell",   mg: "legs", fr: "Soulevé de terre haltères",   en: "Dumbbell RDL",            it: "Stacco rumeno con manubri" },
-  { id: "step_up",          eq: "dumbbell",   mg: "legs", fr: "Montée sur banc",             en: "Step-up",                 it: "Step-up" },
-  { id: "leg_press",        eq: "machine",    mg: "legs", fr: "Presse à cuisses",            en: "Leg press",               it: "Leg press" },
-  { id: "leg_extension",    eq: "machine",    mg: "legs", fr: "Leg extension",               en: "Leg extension",           it: "Leg extension" },
-  { id: "leg_curl",         eq: "machine",    mg: "legs", fr: "Leg curl",                    en: "Leg curl",                it: "Leg curl" },
-  { id: "seated_calf",      eq: "machine",    mg: "legs", fr: "Mollets assis",               en: "Seated calf raise",       it: "Calf raise da seduto" },
-  { id: "hack_squat",       eq: "machine",    mg: "legs", fr: "Hack squat",                  en: "Hack squat",              it: "Hack squat" },
-  { id: "hip_abduction",    eq: "machine",    mg: "legs", fr: "Abduction hanches",           en: "Hip abduction",           it: "Abduttori" },
-  { id: "bw_squat",         eq: "bodyweight", mg: "legs", fr: "Squat au poids du corps",     en: "Bodyweight squat",        it: "Squat a corpo libero" },
-  { id: "walking_lunge",    eq: "bodyweight", mg: "legs", fr: "Fentes marchées",             en: "Walking lunge",           it: "Affondi in camminata" },
-  { id: "standing_calf",    eq: "bodyweight", mg: "legs", fr: "Mollets debout",              en: "Standing calf raise",     it: "Calf raise in piedi" },
-  { id: "nordic_curl",      eq: "bodyweight", mg: "legs", fr: "Nordic curl",                 en: "Nordic hamstring curl",   it: "Nordic curl" },
-  { id: "goblet_squat",     eq: "kettlebell", mg: "legs", fr: "Goblet squat",                en: "Goblet squat",            it: "Goblet squat" },
-  { id: "kb_lunge",         eq: "kettlebell", mg: "legs", fr: "Fentes kettlebell",           en: "Kettlebell lunge",        it: "Affondi con kettlebell" },
+  { id: "back_squat",       eq: "barbell",    mg: "legs", sub: "quads", fr: "Squat",                       en: "Back squat",              it: "Squat" },
+  { id: "front_squat",      eq: "barbell",    mg: "legs", sub: "quads", fr: "Front squat",                 en: "Front squat",             it: "Front squat" },
+  { id: "rdl_bb",           eq: "barbell",    mg: "legs", sub: "hams", fr: "Soulevé de terre roumain", en: "Romanian deadlift",   it: "Stacco rumeno" },
+  { id: "lunge_bb",         eq: "barbell",    mg: "legs", sub: "quads", fr: "Fentes barre",                en: "Barbell lunge",           it: "Affondi con bilanciere" },
+  { id: "hip_thrust",       eq: "barbell",    mg: "legs", sub: "glutes", fr: "Hip thrust",                  en: "Hip thrust",              it: "Hip thrust" },
+  { id: "calf_raise_bb",    eq: "barbell",    mg: "legs", sub: "calves", fr: "Mollets debout barre",        en: "Barbell calf raise",      it: "Calf raise con bilanciere" },
+  { id: "lunge_db",         eq: "dumbbell",   mg: "legs", sub: "quads", fr: "Fentes haltères",             en: "Dumbbell lunge",          it: "Affondi con manubri" },
+  { id: "bulgarian_split",  eq: "dumbbell",   mg: "legs", sub: "quads", fr: "Squat bulgare",               en: "Bulgarian split squat",   it: "Affondo bulgaro" },
+  { id: "rdl_db",           eq: "dumbbell",   mg: "legs", sub: "hams", fr: "Soulevé de terre roumain haltères",   en: "Dumbbell Romanian deadlift",            it: "Stacco rumeno con manubri" },
+  { id: "step_up",          eq: "dumbbell",   mg: "legs", sub: "quads", fr: "Montée sur banc",             en: "Step-up",                 it: "Step-up" },
+  { id: "leg_press",        eq: "machine",    mg: "legs", sub: "quads", fr: "Presse à cuisses",            en: "Leg press",               it: "Leg press" },
+  { id: "leg_extension",    eq: "machine",    mg: "legs", sub: "quads", fr: "Leg extension",               en: "Leg extension",           it: "Leg extension" },
+  { id: "leg_curl",         eq: "machine",    mg: "legs", sub: "hams", fr: "Leg curl",                    en: "Leg curl",                it: "Leg curl" },
+  { id: "seated_calf",      eq: "machine",    mg: "legs", sub: "calves", fr: "Mollets assis",               en: "Seated calf raise",       it: "Calf raise da seduto" },
+  { id: "hack_squat",       eq: "machine",    mg: "legs", sub: "quads", fr: "Hack squat",                  en: "Hack squat",              it: "Hack squat" },
+  { id: "hip_abduction",    eq: "machine",    mg: "legs", sub: "glutes", fr: "Abduction hanches",           en: "Hip abduction",           it: "Abduttori" },
+  { id: "bw_squat",         eq: "bodyweight", mg: "legs", sub: "quads", fr: "Squat au poids du corps",     en: "Bodyweight squat",        it: "Squat a corpo libero" },
+  { id: "walking_lunge",    eq: "bodyweight", mg: "legs", sub: "quads", fr: "Fentes marchées",             en: "Walking lunge",           it: "Affondi in camminata" },
+  { id: "standing_calf",    eq: "bodyweight", mg: "legs", sub: "calves", fr: "Mollets debout",              en: "Standing calf raise",     it: "Calf raise in piedi" },
+  { id: "nordic_curl",      eq: "bodyweight", mg: "legs", sub: "hams", fr: "Nordic curl",                 en: "Nordic hamstring curl",   it: "Nordic curl" },
+  { id: "goblet_squat",     eq: "kettlebell", mg: "legs", sub: "quads", fr: "Goblet squat",                en: "Goblet squat",            it: "Goblet squat" },
+  { id: "kb_lunge",         eq: "kettlebell", mg: "legs", sub: "quads", fr: "Fentes kettlebell",           en: "Kettlebell lunge",        it: "Affondi con kettlebell" },
+  { id: "kb_swing",         eq: "kettlebell", mg: "legs", sub: "glutes", fr: "Swing kettlebell",            en: "Kettlebell swing",        it: "Swing con kettlebell" },
+  { id: "sumo_deadlift",    eq: "barbell",    mg: "legs", sub: "glutes", fr: "Soulevé de terre sumo",      en: "Sumo deadlift",            it: "Stacco sumo" },
+  { id: "good_morning",     eq: "barbell",    mg: "legs", sub: "hams", fr: "Good morning",               en: "Good morning",             it: "Good morning" },
+  { id: "smith_squat",      eq: "machine",    mg: "legs", sub: "quads", fr: "Squat à la Smith machine",   en: "Smith machine squat",      it: "Squat al multipower" },
+  { id: "hip_adduction",    eq: "machine",    mg: "legs", sub: "adductors", fr: "Adduction hanches",          en: "Hip adduction",            it: "Adduttori" },
+  { id: "cable_kickback",   eq: "machine",    mg: "legs", sub: "glutes", fr: "Extension de hanche à la poulie", en: "Cable glute kickback",     it: "Slanci posteriori ai cavi" },
+  { id: "leg_press_calf",   eq: "machine",    mg: "legs", sub: "calves", fr: "Mollets à la presse",        en: "Leg press calf raise",     it: "Calf raise alla pressa" },
+  { id: "glute_bridge",     eq: "bodyweight", mg: "legs", sub: "glutes", fr: "Pont fessier",               en: "Glute bridge",             it: "Ponte per glutei" },
+  { id: "pistol_squat",     eq: "bodyweight", mg: "legs", sub: "quads", fr: "Pistol squat",               en: "Pistol squat",             it: "Pistol squat" },
+  { id: "wall_sit",         eq: "bodyweight", mg: "legs", sub: "quads", fr: "Chaise contre un mur",       en: "Wall sit",                 it: "Sedia al muro", u: "s" },
+  { id: "kb_deadlift",      eq: "kettlebell", mg: "legs", sub: "hams", fr: "Soulevé de terre kettlebell", en: "Kettlebell deadlift",      it: "Stacco con kettlebell" },
 
   /* --- Core --- */
-  { id: "plank",            eq: "bodyweight", mg: "core", fr: "Gainage",                     en: "Plank",                   it: "Plank" },
-  { id: "side_plank",       eq: "bodyweight", mg: "core", fr: "Gainage latéral",             en: "Side plank",              it: "Plank laterale" },
-  { id: "hanging_leg_raise",eq: "bodyweight", mg: "core", fr: "Relevés de jambes suspendu",  en: "Hanging leg raise",       it: "Sollevamento gambe alla sbarra" },
-  { id: "crunch",           eq: "bodyweight", mg: "core", fr: "Crunch",                      en: "Crunch",                  it: "Crunch" },
-  { id: "mountain_climber", eq: "bodyweight", mg: "core", fr: "Mountain climber",            en: "Mountain climber",        it: "Mountain climber" },
-  { id: "hollow_hold",      eq: "bodyweight", mg: "core", fr: "Hollow hold",                 en: "Hollow hold",             it: "Hollow hold" },
-  { id: "cable_crunch",     eq: "machine",    mg: "core", fr: "Crunch à la poulie",          en: "Cable crunch",            it: "Crunch ai cavi" },
-  { id: "torso_rotation",   eq: "machine",    mg: "core", fr: "Rotation buste machine",      en: "Torso rotation machine",  it: "Torsioni busto" },
-  { id: "russian_twist",    eq: "dumbbell",   mg: "core", fr: "Russian twist",               en: "Russian twist",           it: "Russian twist" },
-  { id: "db_side_bend",     eq: "dumbbell",   mg: "core", fr: "Flexion latérale haltère",    en: "Dumbbell side bend",      it: "Flessioni laterali" },
-  { id: "turkish_getup",    eq: "kettlebell", mg: "core", fr: "Turkish get-up",              en: "Turkish get-up",          it: "Turkish get-up" },
-  { id: "farmer_walk",      eq: "kettlebell", mg: "core", fr: "Farmer walk",                 en: "Farmer's walk",           it: "Farmer walk" },
-  { id: "ab_rollout",       eq: "barbell",    mg: "core", fr: "Roulette abdominale",         en: "Ab rollout",              it: "Ab rollout" },
+  { id: "plank",            eq: "bodyweight", mg: "core", sub: "abs", fr: "Gainage",                     en: "Plank",                   it: "Plank", u: "s" },
+  { id: "side_plank",       eq: "bodyweight", mg: "core", sub: "obliques", fr: "Gainage latéral",             en: "Side plank",              it: "Plank laterale", u: "s" },
+  { id: "hanging_leg_raise",eq: "bodyweight", mg: "core", sub: "abs", fr: "Relevés de jambes suspendu",  en: "Hanging leg raise",       it: "Sollevamento gambe alla sbarra" },
+  { id: "crunch",           eq: "bodyweight", mg: "core", sub: "abs", fr: "Crunch",                      en: "Crunch",                  it: "Crunch" },
+  { id: "mountain_climber", eq: "bodyweight", mg: "core", sub: "abs", fr: "Mountain climber",            en: "Mountain climber",        it: "Mountain climber" },
+  { id: "hollow_hold",      eq: "bodyweight", mg: "core", sub: "abs", fr: "Hollow hold",                 en: "Hollow hold",             it: "Hollow hold", u: "s" },
+  { id: "cable_crunch",     eq: "machine",    mg: "core", sub: "abs", fr: "Crunch à la poulie",          en: "Cable crunch",            it: "Crunch ai cavi" },
+  { id: "torso_rotation",   eq: "machine",    mg: "core", sub: "obliques", fr: "Rotation buste machine",      en: "Torso rotation machine",  it: "Torsioni busto" },
+  { id: "russian_twist",    eq: "dumbbell",   mg: "core", sub: "obliques", fr: "Russian twist",               en: "Russian twist",           it: "Russian twist", one: true },
+  { id: "db_side_bend",     eq: "dumbbell",   mg: "core", sub: "obliques", fr: "Flexion latérale haltère",    en: "Dumbbell side bend",      it: "Flessioni laterali" },
+  { id: "turkish_getup",    eq: "kettlebell", mg: "core", sub: "abs", fr: "Turkish get-up",              en: "Turkish get-up",          it: "Turkish get-up" },
+  { id: "farmer_walk",      eq: "kettlebell", mg: "core", sub: "abs", fr: "Farmer walk",                 en: "Farmer's walk",           it: "Farmer walk" },
+  { id: "ab_rollout",       eq: "bodyweight", mg: "core", sub: "abs", fr: "Roulette abdominale",         en: "Ab rollout",              it: "Ab rollout" },
+  { id: "dead_bug",         eq: "bodyweight", mg: "core", sub: "abs", fr: "Dead bug",                   en: "Dead bug",                 it: "Dead bug" },
+  { id: "reverse_crunch",   eq: "bodyweight", mg: "core", sub: "abs", fr: "Crunch inversé",             en: "Reverse crunch",           it: "Crunch inverso" },
+  { id: "toes_to_bar",      eq: "bodyweight", mg: "core", sub: "abs", fr: "Pieds à la barre",           en: "Toes to bar",              it: "Piedi alla sbarra" },
+  { id: "pallof_press",     eq: "machine",    mg: "core", sub: "obliques", fr: "Pallof press",               en: "Pallof press",             it: "Pallof press" },
 ];
+
+/** Muscles principaux, du groupe vers le détail. */
+const SUBS = {
+  chest: ["chest"], back: ["lats", "upback", "traps", "lowback"],
+  shoulders: ["frontdelt", "sidedelt", "reardelt"], arms: ["biceps", "triceps", "forearms"],
+  legs: ["quads", "hams", "glutes", "adductors", "calves"], core: ["abs", "obliques"],
+};
+/* Équilibre de l'épaule : seuls ces muscles comptent. Bras, trapèzes et lombaires restent
+   dehors ; un soulevé de terre pèse lourd sans rien équilibrer à l'épaule. */
+const MOVE_OF_SUB = {
+  chest: "push", frontdelt: "push", sidedelt: "push",
+  lats: "pull", upback: "pull", reardelt: "pull",
+};
+const moveOf = lib => (lib ? lib.mv || MOVE_OF_SUB[lib.sub] || null : null);
 
 const LIB_BY_ID = LIBRARY.reduce((m, e) => (m[e.id] = e, m), {});
 /** Nom d'un exercice de bibliothèque dans la langue courante. */
@@ -1466,6 +1603,8 @@ function exName(ex) { return (ex.libId && libName(ex.libId)) || ex.name || ""; }
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const round = v => Math.round(v * 100) / 100;
+/** Minuscules sans accents : au clavier du téléphone, on tape « developpe ». */
+const fold = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 function isoDate(d) {
@@ -1476,7 +1615,12 @@ function today() { return isoDate(new Date()); }
 function parseISO(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); }
 function addDays(iso, n) { const d = parseISO(iso); d.setDate(d.getDate() + n); return isoDate(d); }
 function daysBetween(isoA, isoB) { return Math.round((parseISO(isoB) - parseISO(isoA)) / 86400000); }
-function fmtDate(iso) { return parseISO(iso).toLocaleDateString(locale(), { weekday: "long", day: "2-digit", month: "long" }); }
+/** L'année ne s'affiche que si ce n'est pas l'année en cours. */
+function fmtDate(iso) {
+  const d = parseISO(iso), o = { weekday: "long", day: "2-digit", month: "long" };
+  if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+  return d.toLocaleDateString(locale(), o);
+}
 function fmtDateShort(iso) { return parseISO(iso).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }); }
 function fmtHeaderDay() { return new Date().toLocaleDateString(locale(), { weekday: "short", day: "2-digit", month: "short" }); }
 function fmtNum(n, digits) {
@@ -1527,20 +1671,51 @@ function exKey(ex) {
 
 const strengthEntries = () => DB.state.history.filter(h => h.kind !== "cardio");
 
+/** Historique du plus récent au plus ancien. À date égale, la séance commencée le plus
+    tard passe devant ; sans horodatage, c'est l'ordre d'enregistrement qui tranche. */
+function newestFirst(list) {
+  return list.map((h, i) => ({ h, i })).sort((a, b) =>
+    b.h.date.localeCompare(a.h.date)
+    || (a.h.startedAt && b.h.startedAt ? Date.parse(b.h.startedAt) - Date.parse(a.h.startedAt) : 0)
+    || b.i - a.i).map(x => x.h);
+}
+
+/** Exercice compté en secondes : ni 1RM, ni tonnage n'y ont de sens. */
+function isTimed(ex) {
+  const lib = ex && ex.libId ? LIB_BY_ID[ex.libId] : null;
+  return !!lib && lib.u === "s";
+}
+/** Charge en kg, sans arrondir les micro-charges : 61,25 reste 61,25. */
+function fmtKg(v) {
+  return Number(v || 0).toLocaleString(locale(), { maximumFractionDigits: 2 });
+}
+
 /** Dernière performance enregistrée pour un exercice, hors séance en cours. */
 function lastPerformance(ex) {
   const key = exKey(ex);
-  const sorted = strengthEntries().slice().sort((a, b) => b.date.localeCompare(a.date));
+  /* En modification, la séance corrigée et celles qui l'ont suivie ne sont pas
+     « la dernière fois ». */
+  const a = S.active, editing = a && a.editingId;
+  const sorted = newestFirst(strengthEntries())
+    .filter(h => !editing || (h.id !== a.editingId && h.date <= a.date));
+  /* Une séance sans série validée ne masque pas la dernière réellement faite : elle ne
+     sert de repli que s'il n'existe rien d'autre. */
+  let fallback = null;
   for (const h of sorted) {
     for (const e of h.exercises) {
-      if (exKey(e) !== key) continue;
+      if (exKey(e) !== key || !e.sets.length) continue;
       const done = e.sets.filter(s => s.done);
-      const sets = done.length ? done : e.sets;
-      if (!sets.length) continue;
-      return { date: h.date, sets: sets.map(s => ({ reps: s.reps, weight: s.weight })) };
+      const perf = { date: h.date, sets: (done.length ? done : e.sets).map(s => ({ reps: s.reps, weight: s.weight })) };
+      if (done.length) return perf;
+      fallback = fallback || perf;
     }
   }
-  return null;
+  return fallback;
+}
+
+/** « 8×62,5 », « 12 » au poids du corps, « 45 s » pour un effort tenu. */
+function setText(ex, s) {
+  return `${s.reps}${isTimed(ex) ? " " + t("c.sec") : ""}${s.weight > 0 ? "×" + fmtKg(s.weight) : ""}`;
 }
 
 /** Résumé « dernière fois : 4×8 à 60 kg » — on retient la série la plus lourde. */
@@ -1549,14 +1724,40 @@ function lastHint(ex) {
   if (!perf) return null;
   const heaviest = perf.sets.reduce((a, s) => (s.weight > a.weight ? s : a), perf.sets[0]);
   const same = perf.sets.filter(s => s.weight === heaviest.weight && s.reps === heaviest.reps).length;
-  const params = { s: same, r: heaviest.reps, w: fmtNum(heaviest.weight, heaviest.weight % 1 ? 1 : 0) };
+  const params = { s: same, r: heaviest.reps + (isTimed(ex) ? " s" : ""), w: fmtKg(heaviest.weight) };
   return heaviest.weight > 0 ? t("last.hint", params) : t("last.hint.bw", params);
 }
 
-/** 1RM estimé, formule d'Epley. Au-delà de 12 reps l'estimation perd son sens. */
+/** 1RM estimé, formule d'Epley. Au-delà de 12 reps l'estimation perd son sens. À une
+    répétition, le maximum n'est plus à estimer : c'est la charge elle-même. */
 function epley(weight, reps) {
   if (!weight || !reps) return 0;
+  if (reps === 1) return weight;
   return weight * (1 + reps / 30);
+}
+
+/** Unité dans laquelle un exercice progresse : « kg » pour le 1RM estimé, « reps » quand
+    aucune charge n'a jamais été notée (tractions, pompes), « s » pour un effort tenu.
+    Sans cette distinction, tout le poids de corps valait 0 kg et passait pour stagnant. */
+function metricOf(ex, sets) {
+  if (isTimed(ex)) return "s";
+  return sets.some(s => s.weight > 0) ? "kg" : "reps";
+}
+function scoreOf(metric, s) { return metric === "kg" ? epley(s.weight, s.reps) : s.reps; }
+function fmtScore(metric, v) {
+  if (metric === "kg") return `${fmtNum(v, 1)} ${t("c.kg")}`;
+  return metric === "s" ? `${fmtNum(v)} ${t("c.sec")}` : `${fmtNum(v)} ${t("sets.reps").toLowerCase()}`;
+}
+
+/** Tendance d'une série de valeurs, de la plus ancienne à la plus récente : moyenne des
+    dernières séances contre celle des précédentes. Les deux fenêtres ne se recouvrent
+    jamais, sans quoi une vraie progression s'amortit et se lit « stable ». */
+function trendOf(values) {
+  if (values.length < 2) return { trend: "new", delta: 0 };
+  const k = Math.min(3, Math.floor(values.length / 2));
+  const before = avgOf(values.slice(0, -k).slice(-3)), after = avgOf(values.slice(-k));
+  const delta = before ? (after - before) / before * 100 : 0;
+  return { trend: delta > 2 ? "up" : delta < -2 ? "down" : "flat", delta };
 }
 
 /** Records par exercice : meilleure série, 1RM estimé, tendance. */
@@ -1564,48 +1765,39 @@ function computeRecords() {
   const byKey = new Map();
   strengthEntries().forEach(h => {
     h.exercises.forEach(e => {
-      const key = exKey(e);
       const sets = e.sets.filter(s => s.done && s.reps > 0);
       if (!sets.length) return;
-      if (!byKey.has(key)) byKey.set(key, { key, ex: e, label: exName(e), best: null, byDate: new Map() });
+      const key = exKey(e);
+      if (!byKey.has(key)) byKey.set(key, { key, ex: e, days: [] });
       const rec = byKey.get(key);
-      rec.label = exName(e);
-      let dayBest = rec.byDate.get(h.date) || 0;
-      sets.forEach(s => {
-        const e1 = epley(s.weight, s.reps);
-        if (e1 > dayBest) dayBest = e1;
-        if (!rec.best || e1 > rec.best.e1rm || (e1 === rec.best.e1rm && s.weight > rec.best.weight)) {
-          rec.best = { reps: s.reps, weight: s.weight, e1rm: e1, date: h.date };
-        }
-      });
-      rec.byDate.set(h.date, dayBest);
+      rec.ex = e;
+      sets.forEach(s => rec.days.push({ date: h.date, s }));
     });
   });
 
   return [...byKey.values()].map(rec => {
-    const series = [...rec.byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-    const values = series.map(s => s[1]);
-    let trend = "new", delta = 0;
-    if (values.length >= 2) {
-      const recent = values.slice(-3);
-      const prior = values.slice(0, -3).length ? values.slice(-6, -3) : values.slice(0, -1);
-      const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-      const before = avg(prior.length ? prior : values.slice(0, -1));
-      const after = avg(recent);
-      delta = before ? (after - before) / before * 100 : 0;
-      trend = delta > 2 ? "up" : delta < -2 ? "down" : "flat";
-    }
+    const metric = metricOf(rec.ex, rec.days.map(d => d.s));
+    const byDate = new Map();
+    let best = null;
+    rec.days.forEach(({ date, s }) => {
+      const score = scoreOf(metric, s);
+      byDate.set(date, Math.max(byDate.get(date) || 0, score));
+      if (!best || score > best.score || (score === best.score && s.weight > best.weight)) {
+        best = { reps: s.reps, weight: s.weight, score, e1rm: metric === "kg" ? score : 0, date };
+      }
+    });
+    const series = [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const values = series.map(x => x[1]);
     return {
-      key: rec.key, label: rec.label, best: rec.best,
+      key: rec.key, label: exName(rec.ex), best, metric,
       /* L'exercice lui-même, indispensable pour retrouver son matériel : sans lui,
          `loadFactor` retombait silencieusement sur 1 et la mention « par haltère »
          ne s'affichait jamais. */
       ex: rec.ex,
-      lastDate: series.length ? series[series.length - 1][0] : null,
-      sessions: series.length, trend, delta, values,
+      lastDate: series[series.length - 1][0],
+      sessions: series.length, ...trendOf(values), values,
     };
-  }).filter(r => r.best)
-    .sort((a, b) => (b.lastDate || "").localeCompare(a.lastDate || ""));
+  }).sort((a, b) => b.lastDate.localeCompare(a.lastDate));
 }
 
 /** Tonnage d'une séance de musculation : somme reps × charge des séries validées. */
@@ -1672,13 +1864,15 @@ function fmtDuration(min) {
 
 /** Facteur de charge d'un exercice. **Convention retenue le 2026-08-07** : sur un
     exercice haltères, l'utilisateur note le poids d'**un seul** haltère — les deux
-    comptent dans le volume soulevé, d'où le facteur 2. Barre, machine, kettlebell et
+    comptent dans le volume soulevé, d'où le facteur 2, sauf les exercices à un seul
+    haltère tenu à deux mains (`one`). Un effort tenu en secondes n'a pas de volume. Barre, machine, kettlebell et
     poids de corps : la valeur notée est déjà la charge totale.
     Un exercice libre, sans `libId`, ne dit rien de son matériel : facteur 1, faute de
     mieux. Le 1RM estimé, lui, ne double pas — un 1RM d'haltère se lit par haltère. */
 function loadFactor(ex) {
   const lib = ex && ex.libId ? LIB_BY_ID[ex.libId] : null;
-  return lib && lib.eq === "dumbbell" ? 2 : 1;
+  if (lib && lib.u === "s") return 0;      // des secondes × des kilos ne font pas un volume
+  return lib && lib.eq === "dumbbell" && !lib.one ? 2 : 1;
 }
 function isDumbbell(ex) { return loadFactor(ex) === 2; }
 
@@ -1768,9 +1962,7 @@ function buckets(scale, count, anchorIso) {
   return out;
 }
 
-/** Tonnage par groupe musculaire. Les six groupes de la bibliothèque sont grossiers
-    — « Bras » mêle biceps et triceps — mais c'est la seule ventilation que la donnée
-    permet aujourd'hui. Un exercice libre, sans `libId`, tombe dans « autre ». */
+/** Tonnage par groupe musculaire ; `tonnageBySub` donne le détail par muscle. Un exercice libre, sans `libId`, tombe dans « autre ». */
 function tonnageByMuscle(from, to) {
   const acc = {};
   entriesBetween(from, to).filter(h => h.kind !== "cardio").forEach(h => {
@@ -1786,14 +1978,26 @@ function tonnageByMuscle(from, to) {
   return acc;
 }
 
-/** Équilibre poussée / tirage, utile pour surveiller l'épaule. Poussée = pectoraux et
-    épaules, tirage = dos. Les bras et le core sont laissés de côté : le groupe « Bras »
-    mélange biceps (tirage) et triceps (poussée), les y verser fausserait le rapport. */
+/** Équilibre poussée / tirage, utile pour surveiller l'épaule. Le sens vient du muscle
+    principal : l'oiseau et le face pull sont du tirage bien que rangés à l'épaule, et le
+    soulevé de terre, le shrug et les bras n'entrent pas dans le rapport. */
 function pushPull(from, to) {
-  const m = tonnageByMuscle(from, to);
-  const push = (m.chest || 0) + (m.shoulders || 0);
-  const pull = m.back || 0;
-  return { push, pull, ratio: pull > 0 ? push / pull : null };
+  const sum = { push: 0, pull: 0 };
+  entriesBetween(from, to).filter(h => h.kind !== "cardio").forEach(h => h.exercises.forEach(e => {
+    const mv = moveOf(LIB_BY_ID[e.libId]);
+    if (mv) sum[mv] += tonnage({ exercises: [e] });
+  }));
+  return { ...sum, ratio: sum.pull > 0 ? sum.push / sum.pull : null };
+}
+
+/** Part de chaque muscle principal dans le tonnage d'un groupe. */
+function tonnageBySub(from, to) {
+  const acc = {};
+  entriesBetween(from, to).filter(h => h.kind !== "cardio").forEach(h => h.exercises.forEach(e => {
+    const lib = LIB_BY_ID[e.libId], v = lib ? tonnage({ exercises: [e] }) : 0;
+    if (v > 0) acc[lib.sub] = (acc[lib.sub] || 0) + v;
+  }));
+  return acc;
 }
 
 /** Cardio séparé par nature d'effort : mélanger une sortie longue et une séance
@@ -2013,6 +2217,7 @@ function viewStart() {
   const blocks = [];
 
   if (!DB.available) blocks.push(`<div class="warn">${esc(t("storage.warn"))}</div>`);
+  else if (DB.failed) blocks.push(`<div class="warn">${esc(t("storage.full"))}</div>`);
   if (backupDue()) {
     const age = backupAge();
     blocks.push(`<div class="warn grey"><b>${esc(t("data.title"))}</b>${
@@ -2209,7 +2414,7 @@ function exBlock(ex, ei, o) {
       </div>
     </div>
     <table class="sets">
-      <thead><tr><th class="n">${esc(t("sets.n"))}</th><th>${esc(t("sets.reps"))}</th>
+      <thead><tr><th class="n">${esc(t("sets.n"))}</th><th>${esc(t(isTimed(ex) ? "sets.secs" : "sets.reps"))}</th>
         <th>${esc(t("sets.weight"))}</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
@@ -2408,8 +2613,8 @@ function viewAgenda() {
       ? [t("act." + actOf(h)), h.subtype ? t("sub." + h.subtype) : ""].filter(Boolean).join(" · ")
       : h.name;
     const sub = h.kind === "cardio"
-      ? [numFR(h.duration) != null ? `${numFR(h.duration)} ${t("c.min")}` : "",
-         numFR(h.distance) != null ? `${numFR(h.distance)} ${t("c.km")}` : ""].filter(Boolean).join(" · ")
+      ? [cardioMinutes(h) != null ? `${fmtKg(cardioMinutes(h))} ${t("c.min")}` : "",
+         cardioDistance(h) != null ? `${fmtKg(cardioDistance(h))} ${t("c.km")}` : ""].filter(Boolean).join(" · ")
       : t("foot.sets", {
           d: h.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0),
           t: h.exercises.reduce((a, e) => a + e.sets.length, 0),
@@ -2446,7 +2651,7 @@ function viewAgenda() {
 /* ---------- Vue : historique ---------- */
 
 function viewHistory() {
-  const items = S.history.slice().sort((a, b) => b.date.localeCompare(a.date))
+  const items = newestFirst(S.history)
     .map(h => (h.kind === "cardio" ? histCardio(h) : histStrength(h))).join("");
 
   const last = S.settings.lastExport
@@ -2488,7 +2693,7 @@ function viewHistory() {
 function histStrength(h) {
   const lines = h.exercises.map(e => {
     const done = e.sets.filter(s => s.done).length;
-    const detail = e.sets.map(s => `${s.reps}×${s.weight || 0}`).join("  ·  ");
+    const detail = e.sets.map(s => setText(e, s)).join("  ·  ");
     return `<div class="line"><b>${esc(exName(e))}</b> : ${esc(detail)} ${done ? `(${done}/${e.sets.length}✓)` : ""}</div>`;
   }).join("");
   const mins = sessionMinutes(h);
@@ -2584,7 +2789,7 @@ function pageDashboard() {
         <div class="v">${esc(fmtNum(w.km, w.km % 1 ? 1 : 0))}</div>
         <div class="u">${esc(t("c.km"))}${w.elevation ? ` · D+ ${Math.round(w.elevation)} m` : ""}</div></div>
       <div class="stat"><div class="k">${esc(t("prog.time"))}</div>
-        <div class="v">${esc(fmtNum(Math.round(w.minutes)))}</div>
+        <div class="v">${esc(fmtNum(Math.round(w.minutes + w.strengthMinutes)))}</div>
         <div class="u">${esc(t("c.min"))}</div></div>
     </div>
     ${acwr == null ? "" : `<div class="muted" style="font-size:12px;margin-top:8px">${
@@ -2630,6 +2835,8 @@ function pageDashboard() {
   const lastBw = bw.length ? bw[bw.length - 1] : null;
   const monthAgo = addDays(today(), -30);
   const older = bw.filter(b => b.date <= monthAgo).pop() || (bw.length > 1 ? bw[0] : null);
+  /* L'écart réel entre les deux pesées, et non « 30 jours » quoi qu'il arrive. */
+  const span = lastBw && older ? daysBetween(older.date, lastBw.date) : 0;
   const delta = lastBw && older && older !== lastBw ? lastBw.value - older.value : null;
   const bwBlock = `
     <div class="eyebrow">${esc(t("prog.bw.title"))}</div>
@@ -2639,7 +2846,7 @@ function pageDashboard() {
              <div class="v" style="font-size:26px;font-weight:800;color:var(--text)">${esc(fmtNum(lastBw.value, 1))} kg</div>
              <div class="muted" style="font-size:11px">${esc(fmtDateShort(lastBw.date))}</div>
            </div>
-           ${delta != null ? `<div class="muted ${delta > 0 ? "down" : delta < 0 ? "up" : "flat"}" style="font-size:11px">${esc(t("prog.bw.delta", { d: (delta > 0 ? "+" : "") + fmtNum(delta, 1) }))}</div>` : ""}
+           ${delta != null ? `<div class="muted ${delta > 0 ? "down" : delta < 0 ? "up" : "flat"}" style="font-size:11px">${esc(t("prog.bw.delta", { d: (delta > 0 ? "+" : "") + fmtNum(delta, 1), n: span }))}</div>` : ""}
            ${sparkline(bw.slice(-30).map(b => b.value), 320, 56)}`
         : `<div class="muted" style="margin-bottom:10px">${esc(t("prog.bw.empty"))}</div>`}
       <div class="bw-row" style="margin-top:10px">
@@ -2710,33 +2917,34 @@ function pageRecords() {
   const pick = shown.find(r => r.key === ui.dash.ex) || shown[0];
   const list = shown.map(r => `<button class="pick ${pick && r.key === pick.key ? "sel" : ""}" data-recex="${esc(r.key)}">
       <div class="t">${esc(r.label)}</div>
-      <div class="s">${esc(fmtNum(r.best.e1rm, 1))} ${esc(t("c.kg"))} · ${esc(tp("dash.overN", r.sessions))}</div>
+      <div class="s">${esc(fmtScore(r.metric, r.best.score))} · ${esc(tp("dash.overN", r.sessions))}</div>
     </button>`).join("");
 
   if (!pick) {
     return carousel + `<div class="muted" style="padding:8px 0">${esc(t("dash.records.none"))}</div>`;
   }
 
-  const sessions = exerciseSessions(pick.key);
+  const sessions = exerciseSessions(pick.key, 0, pick.metric);
   /* Une seule séance ne fait pas une tendance : une barre unique remplirait toute la
      largeur et suggérerait une progression qui n'existe pas encore. */
   const recent = sessions.slice(0, 8).reverse();
+  const kg = pick.metric === "kg";
   const chart = recent.length > 1
     ? barChart("rec", recent.map(x => fmtDateShort(x.date)), [
-        { key: "e", color: "var(--chart-strength)", label: t("prog.e1rm"),
-          values: recent.map(x => x.e1rm) },
-      ], { unit: t("c.kg"), digits: 1 })
+        { key: "e", color: "var(--chart-strength)", label: t(kg ? "prog.e1rm" : "prog.best"),
+          values: recent.map(x => x.score) },
+      ], { unit: kg ? t("c.kg") : pick.metric === "s" ? t("c.sec") : t("sets.reps").toLowerCase(), digits: kg ? 1 : 0 })
     : `<div class="muted" style="font-size:13px;margin-bottom:10px">${esc(t("dash.trend.tooshort"))}</div>`;
 
   /* Tableau des dernières séances, de la plus récente à la plus ancienne. */
   const rows = sessions.slice(0, 12).map(x => `<div class="rec">
       <div class="rn">
         <div class="t">${esc(fmtDateShort(x.date))}</div>
-        <div class="s">${esc(x.sets.map(st => `${st.reps}×${fmtNum(st.weight, st.weight % 1 ? 1 : 0)}`).join("  ·  "))}</div>
+        <div class="s">${esc(x.sets.map(st => setText(pick.ex, st)).join("  ·  "))}</div>
       </div>
       <div class="rv">
-        <div class="t">${esc(fmtNum(x.e1rm, 1))} ${esc(t("c.kg"))}</div>
-        <div class="s">${esc(fmtNum(Math.round(x.volume)))} kg·rep</div>
+        <div class="t">${esc(fmtScore(pick.metric, x.score))}</div>
+        ${kg ? `<div class="s">${esc(fmtNum(Math.round(x.volume)))} kg·rep</div>` : ""}
       </div>
     </div>`).join("");
 
@@ -2744,11 +2952,11 @@ function pageRecords() {
     ${list}
     <div class="divider"></div>
     <div class="eyebrow">${esc(pick.label)}</div>
-    <h2 style="margin-bottom:4px">${esc(fmtNum(pick.best.e1rm, 1))} ${esc(t("c.kg"))}</h2>
-    <div class="sub">${esc(t("prog.best"))} ${pick.best.reps}×${esc(fmtNum(pick.best.weight, pick.best.weight % 1 ? 1 : 0))} ${esc(t("c.kg"))} · ${esc(fmtDateShort(pick.best.date))}${
+    <h2 style="margin-bottom:4px">${esc(fmtScore(pick.metric, pick.best.score))}</h2>
+    <div class="sub">${esc(t("prog.best"))} ${esc(setText(pick.ex, pick.best))}${pick.best.weight > 0 ? ` ${esc(t("c.kg"))}` : ""} · ${esc(fmtDateShort(pick.best.date))}${
       isDumbbell(pick.ex) ? ` · ${esc(t("dash.perdumbbell"))}` : ""}</div>
     ${chart}
-    <div class="muted" style="font-size:12px;margin-bottom:10px">${esc(t("prog.e1rm"))} — Epley</div>
+    ${kg ? `<div class="muted" style="font-size:12px;margin-bottom:10px">${esc(t("prog.e1rm"))} (Epley)</div>` : ""}
     <div class="eyebrow">${esc(t("dash.lastsessions"))}</div>
     <div class="card">${rows}</div>`;
 }
@@ -2764,11 +2972,17 @@ function pageAnalysis() {
 
   const sum = summaryFor(cur.from, cur.to);
   const byMg = tonnageByMuscle(cur.from, cur.to);
+  const bySub = tonnageBySub(cur.from, cur.to);
+  const subLine = k => {
+    const parts = (SUBS[k] || []).filter(x => bySub[x]);
+    return parts.length && k !== "chest"
+      ? `<div class="s">${parts.map(x => `${esc(t("sm." + x))} ${Math.round(bySub[x] / byMg[k] * 100)} %`).join(" · ")}</div>` : "";
+  };
   const mgTotal = Object.values(byMg).reduce((a, b) => a + b, 0);
   const mgRows = MUSCLES.concat(["other"]).filter(k => byMg[k]).map(k => {
     const pct = mgTotal ? byMg[k] / mgTotal * 100 : 0;
     return `<div class="rec">
-      <div class="rn"><div class="t">${esc(k === "other" ? t("dash.mg.other") : t("mg." + k))}</div>
+      <div class="rn"><div class="t">${esc(k === "other" ? t("dash.mg.other") : t("mg." + k))}</div>${subLine(k)}
         <div class="ex-prog-bar" style="margin-top:6px"><span style="width:${pct.toFixed(0)}%"></span></div></div>
       <div class="rv"><div class="t">${esc(fmtNum(Math.round(byMg[k])))}</div>
         <div class="s">${pct.toFixed(0)} %</div></div>
@@ -2924,7 +3138,7 @@ function viewTemplates() {
         <div class="tpl-row">
           <label class="tpl-field">${esc(t("tpl.sets"))}
             <input class="tpl-num" inputmode="numeric" value="${e.sets}" data-tpl-sets="${ti}:${ei}"></label>
-          <label class="tpl-field">${esc(t("tpl.reps"))}
+          <label class="tpl-field">${esc(t(isTimed(e) ? "sets.secs" : "tpl.reps"))}
             <input class="tpl-num" inputmode="numeric" value="${e.reps}" data-tpl-reps="${ti}:${ei}"></label>
           <label class="tpl-field">${esc(t("tpl.rest"))}
             <input class="tpl-num" inputmode="numeric" value="${e.rest == null ? S.settings.restDefault : e.rest}" data-tpl-rest="${ti}:${ei}"></label>
@@ -3009,12 +3223,15 @@ function renderSheet() {
 }
 
 function libMatches() {
-  const q = ui.lib.q.toLowerCase().trim();
+  const words = fold(ui.lib.q).split(/\s+/).filter(Boolean);
   return LIBRARY.filter(e => {
     if (ui.lib.eq && e.eq !== ui.lib.eq) return false;
     if (ui.lib.mg && e.mg !== ui.lib.mg) return false;
-    if (!q) return true;
-    return [e.fr, e.en, e.it].some(n => n.toLowerCase().includes(q));
+    if (!words.length) return true;
+    /* Chaque mot doit se retrouver, dans n'importe quel ordre : un nom dans l'une des trois
+       langues, le muscle visé ou le matériel. */
+    const hay = fold([e.fr, e.en, e.it, t("sm." + e.sub), t("mg." + e.mg), t("eq." + e.eq)].join(" "));
+    return words.every(w => hay.includes(w));
   }).sort((a, b) => (a[lang] || a.fr).localeCompare(b[lang] || b.fr, locale()));
 }
 
@@ -3025,7 +3242,8 @@ function libListHTML() {
     const on = ui.lib.picked.includes(e.id);
     return `<button class="lib-item ${on ? "sel" : ""}" data-libpick="${e.id}">
       <span><span class="t">${esc(e[lang] || e.fr)}</span>
-        <span class="meta" style="display:block">${esc(t("mg." + e.mg))} · ${esc(t("eq." + e.eq))}</span></span>
+        <span class="meta" style="display:block">${esc(t("mg." + e.mg))}${
+          e.sub === e.mg ? "" : ` · ${esc(t("sm." + e.sub))}`} · ${esc(t("eq." + e.eq))}</span></span>
       <span class="box">✓</span></button>`;
   }).join("");
 }
@@ -3223,7 +3441,7 @@ function startBlank() {
 
 function duplicateLast() {
   if (S.active) { toast(t("cal.busy")); return; }
-  const prev = strengthEntries().slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+  const prev = newestFirst(strengthEntries())[0];
   if (!prev) { toast(t("start.nodup")); return; }
   S.active = {
     id: genId(), kind: "strength", name: prev.name, date: today(),
@@ -3353,7 +3571,8 @@ function abortSession() {
 /* ---------- Planification ---------- */
 
 function planSession(date, payload) {
-  S.planned.push(DB.normPlanned({ id: genId(), date, ...payload }));
+  const tpl = S.templates.find(x => x.id === payload.templateId);
+  S.planned.push(DB.normPlanned({ id: genId(), date, name: tpl ? tpl.name : "", ...payload }));
   S.planned.sort((a, b) => a.date.localeCompare(b.date));
   DB.commit("planned");
   ui.sheet = null;
@@ -3365,7 +3584,15 @@ function launchPlanned(id) {
   const p = S.planned.find(x => x.id === id);
   if (!p) return;
   if (p.kind === "cardio") startCardio(p.activity || "run", p.subtype, p.id);
-  else startSession(p.templateId, p.id);
+  else {
+    /* Modèle supprimé ou réimporté sous un autre identifiant : on tente le nom, et à
+       défaut on le dit, plutôt que de laisser un bouton sans effet. */
+    const name = (p.name || "").toLowerCase().trim();
+    const tpl = S.templates.find(x => x.id === p.templateId)
+      || (name && S.templates.find(x => x.name.toLowerCase().trim() === name));
+    if (tpl) startSession(tpl.id, p.id);
+    else toast(t("cal.notpl"));
+  }
 }
 
 function unplan(id) {
@@ -3467,7 +3694,14 @@ function resumeRest() {
 function notifyRestOver() {
   try {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    new Notification("Atlas", { body: t("rest.over"), tag: "atlas-rest" });
+    const opts = { body: t("rest.over"), tag: "atlas-rest" };
+    /* Chrome sur Android refuse `new Notification` et impose de passer par le service
+       worker : l'exception était avalée et l'alerte ne partait jamais. */
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then(reg => reg.showNotification("Atlas", opts)).catch(() => {});
+      return;
+    }
+    new Notification("Atlas", opts);
   } catch (e) { /* le repos reste signalé par le son et la vibration */ }
 }
 
@@ -3499,6 +3733,7 @@ const REST_LATE_TOLERANCE_MS = 5 * 60 * 1000;
 
 function openLibrary(target) {
   ui.lib.picked = [];
+  ui.lib.q = "";
   ui.sheet = { type: "library", target };
   render();
 }
@@ -3568,7 +3803,9 @@ function bindDrag(root) {
       const list = root.querySelector(`[data-droplist="${listName}"]`);
       if (!arr || !list) return;
       const from = +fromRaw;
-      const items = [...list.children];
+      /* Les blocs d'exercice eux-mêmes, et non les enfants directs de la liste : une
+         supersérie y occupe un seul cadre, et le minuteur s'y intercale. */
+      const items = [...list.querySelectorAll("[data-exblock], [data-tplblock]")];
       const src = items[from];
       if (!src) return;
 
@@ -3587,7 +3824,7 @@ function bindDrag(root) {
         to = count;
         items.forEach(el => el.classList.remove("drag-over", "drag-over-after"));
         if (to !== from) {
-          const marker = items[to < from ? to : to];
+          const marker = items[to];
           if (marker && marker !== src) marker.classList.add(to < from ? "drag-over" : "drag-over-after");
         }
       };
@@ -3597,8 +3834,7 @@ function bindDrag(root) {
         grip.removeEventListener("pointercancel", onUp);
         items.forEach(el => el.classList.remove("drag-src", "drag-over", "drag-over-after"));
         if (to !== from && to >= 0 && to < arr.length) {
-          const [moved] = arr.splice(from, 1);
-          arr.splice(to, 0, moved);
+          rearrange(arr, a => { const [moved] = a.splice(from, 1); a.splice(to, 0, moved); });
           DB.commit(listCommitKey(listName));
         }
         render();
@@ -3610,10 +3846,28 @@ function bindDrag(root) {
   });
 }
 
+/** Réordonne ou retire des exercices sans dénaturer les superséries. `linkNext` désigne
+    « le suivant », quel qu'il soit : déplacer un voisin liait donc des exercices qui ne
+    l'avaient jamais été. On retient les groupes avant, on ne garde après que les liens
+    entre membres d'un même groupe. Le repos en cours suit son exercice. */
+function rearrange(arr, change) {
+  const group = new Map();
+  groupRuns(arr).forEach((run, g) => run.forEach(m => group.set(m.ex, g)));
+  const active = !!S.active && arr === S.active.exercises;
+  const resting = active && ui.rest && ui.rest.ei != null ? arr[ui.rest.ei] : null;
+  change(arr);
+  arr.forEach((ex, i) => { ex.linkNext = i < arr.length - 1 && group.get(ex) === group.get(arr[i + 1]); });
+  if (resting) {
+    const at = arr.indexOf(resting);
+    ui.rest.ei = at < 0 ? null : at;
+    persistRest();
+  }
+}
+
 function moveInArray(arr, i, dir) {
   const j = dir === "up" ? i - 1 : i + 1;
   if (j < 0 || j >= arr.length) return false;
-  [arr[i], arr[j]] = [arr[j], arr[i]];
+  rearrange(arr, a => { [a[i], a[j]] = [a[j], a[i]]; });
   return true;
 }
 
@@ -3677,22 +3931,23 @@ function weeklyCardio(weeks, metric) {
 }
 
 /** Séances d'un exercice donné, de la plus récente à la plus ancienne. */
-function exerciseSessions(key, limit) {
+function exerciseSessions(key, limit, metric = "kg") {
   const out = [];
   strengthEntries().forEach(h => h.exercises.forEach(e => {
     if (exKey(e) !== key) return;
-    const done = e.sets.filter(st => st.done && st.reps > 0);
-    const sets = done.length ? done : e.sets;
+    /* Séries validées seulement, comme pour le record : une série prévue et non faite
+       n'a pas à dessiner une barre. */
+    const sets = e.sets.filter(st => st.done && st.reps > 0);
     if (!sets.length) return;
-    const best = sets.reduce((a, st) => (epley(st.weight, st.reps) > epley(a.weight, a.reps) ? st : a), sets[0]);
+    const best = sets.reduce((a, st) => (scoreOf(metric, st) > scoreOf(metric, a) ? st : a), sets[0]);
     out.push({
       date: h.date, name: h.name, sets,
-      done: done.length, planned: e.sets.length,
-      best, e1rm: epley(best.weight, best.reps),
+      done: sets.length, planned: e.sets.length,
+      best, score: scoreOf(metric, best),
       volume: sets.reduce((a, st) => a + (st.reps || 0) * (st.weight || 0) * loadFactor(e), 0),
     });
   }));
-  out.sort((a, b) => b.date.localeCompare(a.date));
+  out.reverse().sort((a, b) => b.date.localeCompare(a.date));
   return limit ? out.slice(0, limit) : out;
 }
 
@@ -3825,12 +4080,14 @@ function bind() {
     const set = S.active.exercises[ei].sets[si];
     set.done = !set.done;
     DB.commit("active");
-    if (set.done && S.settings.restAuto) {
+    /* Pas de minuteur quand on corrige une séance passée. */
+    if (set.done && S.settings.restAuto && !S.active.editingId) {
       const run = groupRuns(S.active.exercises).find(g => g.some(m => m.i === ei));
       const last = run[run.length - 1];
-      if (last.i === ei) {
-        startRest(last.ex.rest == null ? S.settings.restDefault : last.ex.rest, ei);
-      }
+      /* Fin de tour : plus aucun membre suivant n'a de série à faire à ce rang. Avec
+         4 séries contre 3, le quatrième tour s'arrête au premier exercice. */
+      const roundOver = !run.some(m => m.i > ei && m.ex.sets[si] && !m.ex.sets[si].done);
+      if (roundOver) startRest(last.ex.rest == null ? S.settings.restDefault : last.ex.rest, last.i);
     }
     render();
   });
@@ -3846,7 +4103,7 @@ function bind() {
   });
   app.querySelectorAll("[data-rmex]").forEach(b => b.onclick = () => {
     if (!confirm(t("active.confirm.rmex"))) return;
-    S.active.exercises.splice(+b.dataset.rmex, 1); DB.commit("active"); render();
+    rearrange(S.active.exercises, a => a.splice(+b.dataset.rmex, 1)); DB.commit("active"); render();
   });
   app.querySelectorAll("[data-moveex]").forEach(b => b.onclick = () => {
     const [ei, dir] = b.dataset.moveex.split(":");
@@ -4029,7 +4286,7 @@ function bindTemplates(app) {
   });
   app.querySelectorAll("[data-tpl-rmex]").forEach(b => b.onclick = () => {
     const [ti, ei] = b.dataset.tplRmex.split(":").map(Number);
-    S.templates[ti].exercises.splice(ei, 1); DB.commit("templates"); render();
+    rearrange(S.templates[ti].exercises, a => a.splice(ei, 1)); DB.commit("templates"); render();
   });
   /* -- Tableau de bord -- */
   app.querySelectorAll("[data-dashscale]").forEach(b => b.onclick = () => {
@@ -4188,6 +4445,11 @@ function bindLibItems(host) {
   host.querySelectorAll("[data-libpick]").forEach(b => b.onclick = () => {
     const id = b.dataset.libpick;
     const i = ui.lib.picked.indexOf(id);
+    if (i < 0 && ui.sheet.target && ui.sheet.target.kind === "swap") {
+      /* On remplace un exercice par un seul autre : le dernier choix l'emporte. */
+      ui.lib.picked = [];
+      host.querySelectorAll("[data-libpick].sel").forEach(x => x.classList.remove("sel"));
+    }
     if (i >= 0) ui.lib.picked.splice(i, 1); else ui.lib.picked.push(id);
     b.classList.toggle("sel", ui.lib.picked.includes(id));
     const addBtn = host.querySelector("[data-libadd]");
@@ -4269,9 +4531,8 @@ function exportCSV() {
     return /[",;\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c;
   }).join(",")).join("\n");
   download(`atlas_${today()}.csv`, csv, "text/csv;charset=utf-8");
-  markExported();
+  /* Le CSV ne se réimporte pas : il ne vaut pas sauvegarde et ne fait pas taire le rappel. */
   toast(t("data.csv"));
-  render();
 }
 
 /* ---------- Consigne pour une IA ----------
@@ -4371,7 +4632,9 @@ const AI_BRIEF = {
       "  **Sur un exercice haltères** (`eq: \"dumbbell\"`), la charge notée est celle d'un seul",
       "  haltère : compter le double dans le volume. Barre, machine et kettlebell sont déjà",
       "  en charge totale.",
-      "- 1RM estimé (Epley) : `charge × (1 + reps / 30)`.",
+      "- 1RM estimé (Epley) : `charge × (1 + reps / 30)` ; à une répétition, la charge elle-même.",
+      "- `sec` dans la colonne `u` : l'effort se compte en secondes, notées dans `reps`. Ni 1RM ni",
+      "  volume. `one` : un seul haltère tenu à deux mains, à ne pas compter double.",
       "- Les mesures cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sont stockées",
       "  **en texte** et peuvent être vides : les convertir avant tout calcul.",
       "- `startedAt` et `endedAt` (ISO) donnent la durée réelle d'une séance de musculation.",
@@ -4383,10 +4646,10 @@ const AI_BRIEF = {
       "",
       "## Bibliothèque d'exercices",
       "",
-      "`eq` = matériel, `mg` = groupe musculaire.",
+      "`eq` = matériel, `mg` = groupe musculaire, `sub` = muscle principal.",
       "",
     ],
-    head: "| libId | eq | mg | nom |",
+    head: "| libId | eq | mg | sub | u | nom |",
   },
   en: {
     intro: [
@@ -4477,7 +4740,9 @@ const AI_BRIEF = {
       "  **On a dumbbell exercise** (`eq: \"dumbbell\"`) the recorded load is that of one",
       "  dumbbell: count it twice in volume. Barbell, machine and kettlebell are already the",
       "  total load.",
-      "- Estimated 1RM (Epley): `load × (1 + reps / 30)`.",
+      "- Estimated 1RM (Epley): `load × (1 + reps / 30)`; at one rep, the load itself.",
+      "- `sec` in column `u`: effort is counted in seconds, stored in `reps`. No 1RM, no",
+      "  volume. `one`: a single dumbbell held with both hands, not to be counted twice.",
       "- Cardio measurements (`duration`, `distance`, `hr`, `temp`, `elevation`) are stored",
       "  **as text** and may be empty: convert before computing.",
       "- `startedAt` and `endedAt` (ISO) give the real duration of a strength session.",
@@ -4488,10 +4753,10 @@ const AI_BRIEF = {
       "",
       "## Exercise library",
       "",
-      "`eq` = equipment, `mg` = muscle group.",
+      "`eq` = equipment, `mg` = muscle group, `sub` = main muscle.",
       "",
     ],
-    head: "| libId | eq | mg | name |",
+    head: "| libId | eq | mg | sub | u | name |",
   },
   it: {
     intro: [
@@ -4583,7 +4848,9 @@ const AI_BRIEF = {
       "  **Su un esercizio con manubri** (`eq: \"dumbbell\"`), il carico annotato è quello di un",
       "  solo manubrio: contarlo due volte nel volume. Bilanciere, macchina e kettlebell sono",
       "  già il carico totale.",
-      "- 1RM stimato (Epley): `carico × (1 + reps / 30)`.",
+      "- 1RM stimato (Epley): `carico × (1 + reps / 30)`; a una ripetizione, il carico stesso.",
+      "- `sec` nella colonna `u`: lo sforzo si conta in secondi, annotati in `reps`. Né 1RM né",
+      "  volume. `one`: un solo manubrio tenuto a due mani, da non contare doppio.",
       "- Le misure cardio (`duration`, `distance`, `hr`, `temp`, `elevation`) sono memorizzate",
       "  **come testo** e possono essere vuote: convertirle prima di ogni calcolo.",
       "- `startedAt` e `endedAt` (ISO) danno la durata reale di una sessione di pesi.",
@@ -4595,18 +4862,18 @@ const AI_BRIEF = {
       "",
       "## Libreria esercizi",
       "",
-      "`eq` = attrezzo, `mg` = gruppo muscolare.",
+      "`eq` = attrezzo, `mg` = gruppo muscolare, `sub` = muscolo principale.",
       "",
     ],
-    head: "| libId | eq | mg | nome |",
+    head: "| libId | eq | mg | sub | u | nome |",
   },
 };
 
 function buildAIBrief() {
   const b = AI_BRIEF[lang] || AI_BRIEF.fr;
   const lines = b.intro.slice();
-  lines.push(b.head, "| --- | --- | --- | --- |");
-  LIBRARY.forEach(x => lines.push(`| ${x.id} | ${x.eq} | ${x.mg} | ${x[lang] || x.fr} |`));
+  lines.push(b.head, "| --- | --- | --- | --- | --- | --- |");
+  LIBRARY.forEach(x => lines.push(`| ${x.id} | ${x.eq} | ${x.mg} | ${x.sub} | ${x.u ? "sec" : x.one ? "one" : ""} | ${x[lang] || x.fr} |`));
   return lines.join("\n");
 }
 
@@ -4688,22 +4955,31 @@ function readImportFile(e) {
   reader.readAsText(file);
 }
 
+function importFailed() {
+  ui.pendingImport = null; ui.sheet = null;
+  toast(t("data.invalid"));
+  render();
+}
+
 function applyImport(mode) {
   const data = ui.pendingImport;
   if (!data) { ui.sheet = null; render(); return; }
   if (mode === "replace") {
     if (!confirm(t("data.replace.confirm"))) return;
-    DB.restore(data);
+    try { DB.restore(data); } catch (err) { importFailed(); return; }
+    stopRest();
     ui.pendingImport = null; ui.sheet = null;
     toast(t("data.restored"));
     render();
     return;
   }
-  const r = DB.merge(data);
+  let r;
+  try { r = DB.merge(data); } catch (err) { importFailed(); return; }
   ui.pendingImport = null; ui.sheet = null;
   const total = r.templates + r.history + r.planned + r.bodyweight;
-  toast(total ? t("data.merged", { t: r.templates, h: r.history, p: r.planned, b: r.bodyweight })
-              : t("data.mergednone"));
+  toast((total ? t("data.merged", { t: r.templates, h: r.history, p: r.planned, b: r.bodyweight })
+               : t("data.mergednone"))
+    + (r.skipped ? " " + t("data.merged.skipped", { n: r.skipped }) : ""));
   render();
 }
 
@@ -4752,7 +5028,7 @@ function atlasSelfTest() {
 
   /* -- 1RM estimé -- */
   eq("epley : 100 kg × 10 reps = 133,33", Math.round(epley(100, 10) * 100) / 100, 133.33);
-  eq("epley : à 1 rep, le 1RM vaut la charge", Math.round(epley(100, 1) * 100) / 100, 103.33);
+  eq("epley : à 1 rep, le 1RM vaut la charge", epley(100, 1), 100);
   eq("epley : charge nulle = 0", epley(0, 10), 0);
 
   /* -- Supersets -- */
@@ -4862,6 +5138,41 @@ function atlasSelfTest() {
     DB.normEntry({ kind: "cardio", activity: "VTT" }).activity, "bike");
   eq("Chaque activité a au moins un sous-type et une couleur",
     ACTIVITIES.every(a => a.subs.length > 0 && /^#/.test(a.dot)), true);
+
+  /* -- Bibliothèque -- */
+  eq("Bibliothèque : identifiants uniques", new Set(LIBRARY.map(x => x.id)).size, LIBRARY.length);
+  eq("Bibliothèque : groupe, muscle, matériel et trois noms partout",
+    LIBRARY.filter(x => !(SUBS[x.mg] || []).includes(x.sub) || !EQUIPMENT.includes(x.eq) || !x.fr || !x.en || !x.it).map(x => x.id), []);
+  eq("Modèles d'origine : tous leurs exercices existent",
+    DB.defaultTemplates().flatMap(m => m.exercises).filter(e => !LIB_BY_ID[e.libId]).length, 0);
+  eq("loadFactor : un seul haltère à deux mains ne compte pas double", loadFactor({ libId: "pullover_db" }), 1);
+  eq("loadFactor : le gainage n'a pas de volume", loadFactor({ libId: "plank" }), 0);
+  eq("moveOf : l'oiseau est un tirage, le soulevé de terre n'entre pas dans le rapport",
+    [moveOf(LIB_BY_ID.reverse_fly), moveOf(LIB_BY_ID.upright_row), moveOf(LIB_BY_ID.deadlift)], ["pull", "pull", null]);
+  eq("fold : la recherche ignore les accents", fold(" Développé "), "developpe");
+
+  /* -- Tendance -- */
+  eq("trendOf : 60, 61,5 puis 63 est une hausse", trendOf([60, 61.5, 63]).trend, "up");
+  eq("trendOf : valeurs constantes = stable", trendOf([60, 60, 60, 60]).trend, "flat");
+  eq("trendOf : une séance ne fait pas une tendance", trendOf([60]).trend, "new");
+  eq("metricOf : sans charge, on suit les répétitions", metricOf({ libId: "pullup" }, [{ reps: 8, weight: 0 }]), "reps");
+  eq("newestFirst : à date égale, la dernière enregistrée passe devant",
+    newestFirst([{ date: "2026-08-07", n: 1 }, { date: "2026-08-07", n: 2 }]).map(h => h.n), [2, 1]);
+
+  /* -- Superséries réordonnées -- */
+  const move = (n, link, from, to) => {
+    const l = Array.from({ length: n }, (_, i) => ({ n: i, linkNext: i === link, sets: [] }));
+    rearrange(l, a => { const [m] = a.splice(from, 1); a.splice(to, 0, m); });
+    return l.map(x => x.n + (x.linkNext ? "+" : "")).join(" ");
+  };
+  eq("rearrange : inverser les deux membres garde la supersérie", move(3, 0, 1, 0), "1+ 0 2");
+  eq("rearrange : un intrus ne se retrouve pas lié", move(3, 0, 2, 1), "0 2 1");
+  eq("rearrange : un exercice qui passe devant laisse le groupe intact", move(3, 0, 2, 0), "2 0+ 1");
+
+  /* -- Import -- */
+  eq("normEntry : une date impossible est refusée", DB.normEntry({ date: "2026-02-31" }).date, null);
+  eq("normEntry : un horodatage complet est ramené à sa date", DB.normEntry({ date: "2026-08-07T10:00:00Z" }).date, "2026-08-07");
+  eq("normEntry : un RPE hors échelle est écarté", DB.normEntry({ date: "2026-08-07", rpe: "<b>" }).rpe, null);
 
   return { ok, ko, lines: out };
 }

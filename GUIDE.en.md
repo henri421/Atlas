@@ -58,11 +58,16 @@ flips its status from planned to completed.
 ## 4. What the app computes
 
 - **Volume (tonnage)** — sum of `reps × load` over **completed sets only**. Unit: kg·rep.
-- **Estimated 1RM** — Epley's formula: `1RM = load × (1 + reps / 30)`.
-- **Per-exercise record** — the set with the highest estimated 1RM.
+- **Estimated 1RM** — Epley's formula: `1RM = load × (1 + reps / 30)`. At one rep, it is the load itself.
+- **Per-exercise record** — the set with the highest estimated 1RM. With no load recorded
+  (pull-ups, push-ups), the highest rep count; for a held effort (plank, wall sit), the
+  longest time in seconds.
 - **Load lifted** — on a **dumbbell** exercise the load written down is that of **one**
   dumbbell, so volume counts both. Barbell, machine and kettlebell values are already the
-  total load.
+  total load. Three exercises use a single dumbbell held with both hands (pullover,
+  overhead triceps extension, Russian twist) and are not doubled.
+- **Push/pull balance**: presses and raises over rows, pulldowns and rear delts. Arms,
+  traps and deadlifts are left out.
 - **Dashboard** — Progress tab: current week, what is coming up, trends by week, month or
   year, breakdown by muscle group, push/pull balance, cardio paces kept apart between easy
   outings and intervals, relative strength, acute-to-chronic load, and a 1RM calculator
@@ -89,7 +94,8 @@ data is gone for good.
 **History** tab → **Backup & transfer**:
 
 - **Export JSON** — a complete, re-importable backup. This is the one that matters.
-- **Export CSV** — flat, for a spreadsheet or analysis.
+- **Export CSV** — flat, for a spreadsheet or analysis. It cannot be re-imported, so it does
+  not count as a backup.
 - **Paste a plan from an AI** — paste the JSON an assistant returned, with no file in
   between. ```` ```json ```` fences and surrounding prose are ignored.
 - **Import a JSON file** — a backup or a plan: the same button reads both.
@@ -304,134 +310,164 @@ columns are filled. `termine` is `1` or `0` and mirrors `done`.
 
 ## D. Exercise library
 
-94 exercises. Two dimensions: `mg` the muscle group, `eq` the equipment. Breakdown by equipment: `barbell` 21, `dumbbell` 21, `kettlebell` 9, `machine` 23, `bodyweight` 20.
+122 exercises. Three dimensions: `mg` the muscle group, `sub` the main muscle, `eq` the equipment. Breakdown by equipment: `barbell` 26, `dumbbell` 25, `kettlebell` 10, `machine` 33, `bodyweight` 28.
+
+The mention "seconds" marks a held effort: the `reps` field then holds seconds.
 
 **Use `libId` values exactly as written below.** An unknown identifier is not rejected, but
 the exercise becomes free-form: no translation, and record tracking is broken.
 
-### `chest` — Chest (13)
+### `chest` — Chest (15)
 
-| Identifier | Equipment | Name |
-| --- | --- | --- |
-| `bench_bb` | `barbell` | Bench press |
-| `decline_bench_bb` | `barbell` | Decline bench press |
-| `incline_bench_bb` | `barbell` | Incline bench press |
-| `bench_db` | `dumbbell` | Dumbbell bench press |
-| `fly_db` | `dumbbell` | Dumbbell fly |
-| `incline_bench_db` | `dumbbell` | Incline dumbbell press |
-| `floor_press_kb` | `kettlebell` | Kettlebell floor press |
-| `cable_crossover` | `machine` | Cable crossover |
-| `chest_press_m` | `machine` | Chest press machine |
-| `pec_deck` | `machine` | Pec deck |
-| `chest_dip` | `bodyweight` | Chest dip |
-| `decline_pushup` | `bodyweight` | Decline push-up |
-| `pushup` | `bodyweight` | Push-up |
+| Identifier | Equipment | Muscle | Name |
+| --- | --- | --- | --- |
+| `bench_bb` | `barbell` | `chest` | Bench press |
+| `decline_bench_bb` | `barbell` | `chest` | Decline bench press |
+| `incline_bench_bb` | `barbell` | `chest` | Incline bench press |
+| `bench_db` | `dumbbell` | `chest` | Dumbbell bench press |
+| `fly_db` | `dumbbell` | `chest` | Dumbbell fly |
+| `incline_fly_db` | `dumbbell` | `chest` | Incline dumbbell fly |
+| `incline_bench_db` | `dumbbell` | `chest` | Incline dumbbell press |
+| `floor_press_kb` | `kettlebell` | `chest` | Kettlebell floor press |
+| `cable_crossover` | `machine` | `chest` | Cable crossover |
+| `chest_press_m` | `machine` | `chest` | Chest press machine |
+| `incline_press_m` | `machine` | `chest` | Incline chest press machine |
+| `pec_deck` | `machine` | `chest` | Pec deck |
+| `chest_dip` | `bodyweight` | `chest` | Chest dip |
+| `decline_pushup` | `bodyweight` | `chest` | Decline push-up |
+| `pushup` | `bodyweight` | `chest` | Push-up |
 
-### `back` — Back (18)
+### `back` — Back (21)
 
-| Identifier | Equipment | Name |
-| --- | --- | --- |
-| `barbell_row` | `barbell` | Barbell row |
-| `shrug_bb` | `barbell` | Barbell shrug |
-| `deadlift` | `barbell` | Deadlift |
-| `pendlay_row` | `barbell` | Pendlay row |
-| `pullover_db` | `dumbbell` | Dumbbell pullover |
-| `db_row` | `dumbbell` | Dumbbell row |
-| `shrug_db` | `dumbbell` | Dumbbell shrug |
-| `kb_row` | `kettlebell` | Kettlebell row |
-| `kb_swing` | `kettlebell` | Kettlebell swing |
-| `face_pull` | `machine` | Face pull |
-| `lat_pulldown` | `machine` | Lat pulldown |
-| `seated_row` | `machine` | Seated cable row |
-| `straight_arm_pd` | `machine` | Straight-arm pulldown |
-| `t_bar_row` | `machine` | T-bar row |
-| `back_extension` | `bodyweight` | Back extension |
-| `chinup` | `bodyweight` | Chin-up |
-| `inverted_row` | `bodyweight` | Inverted row |
-| `pullup` | `bodyweight` | Pull-up |
+| Identifier | Equipment | Muscle | Name |
+| --- | --- | --- | --- |
+| `barbell_row` | `barbell` | `upback` | Barbell row |
+| `shrug_bb` | `barbell` | `traps` | Barbell shrug |
+| `deadlift` | `barbell` | `lowback` | Deadlift |
+| `pendlay_row` | `barbell` | `upback` | Pendlay row |
+| `chest_sup_row_db` | `dumbbell` | `upback` | Chest-supported dumbbell row |
+| `pullover_db` | `dumbbell` | `lats` | Dumbbell pullover |
+| `db_row` | `dumbbell` | `upback` | Dumbbell row |
+| `shrug_db` | `dumbbell` | `traps` | Dumbbell shrug |
+| `kb_row` | `kettlebell` | `upback` | Kettlebell row |
+| `close_pulldown` | `machine` | `lats` | Close-grip lat pulldown |
+| `face_pull` | `machine` | `upback` | Face pull |
+| `lat_pulldown` | `machine` | `lats` | Lat pulldown |
+| `seated_row` | `machine` | `upback` | Seated cable row |
+| `row_m` | `machine` | `upback` | Seated row machine |
+| `straight_arm_pd` | `machine` | `lats` | Straight-arm pulldown |
+| `t_bar_row` | `machine` | `upback` | T-bar row |
+| `back_extension` | `bodyweight` | `lowback` | Back extension |
+| `chinup` | `bodyweight` | `lats` | Chin-up |
+| `dead_hang` | `bodyweight` | `lats` | Dead hang (seconds) |
+| `inverted_row` | `bodyweight` | `upback` | Inverted row |
+| `pullup` | `bodyweight` | `lats` | Pull-up |
 
-### `shoulders` — Shoulders (12)
+### `shoulders` — Shoulders (15)
 
-| Identifier | Equipment | Name |
-| --- | --- | --- |
-| `ohp_bb` | `barbell` | Overhead press |
-| `push_press` | `barbell` | Push press |
-| `upright_row` | `barbell` | Upright row |
-| `ohp_db` | `dumbbell` | Dumbbell shoulder press |
-| `front_raise` | `dumbbell` | Front raise |
-| `lateral_raise` | `dumbbell` | Lateral raise |
-| `reverse_fly` | `dumbbell` | Reverse fly |
-| `kb_press` | `kettlebell` | Kettlebell overhead press |
-| `cable_lat_raise` | `machine` | Cable lateral raise |
-| `rear_delt_m` | `machine` | Rear delt machine |
-| `shoulder_press_m` | `machine` | Shoulder press machine |
-| `pike_pushup` | `bodyweight` | Pike push-up |
+| Identifier | Equipment | Muscle | Name |
+| --- | --- | --- | --- |
+| `landmine_press` | `barbell` | `frontdelt` | Landmine press |
+| `ohp_bb` | `barbell` | `frontdelt` | Overhead press |
+| `push_press` | `barbell` | `frontdelt` | Push press |
+| `upright_row` | `barbell` | `sidedelt` | Upright row |
+| `arnold_press` | `dumbbell` | `frontdelt` | Arnold press |
+| `ohp_db` | `dumbbell` | `frontdelt` | Dumbbell shoulder press |
+| `front_raise` | `dumbbell` | `frontdelt` | Front raise |
+| `lateral_raise` | `dumbbell` | `sidedelt` | Lateral raise |
+| `reverse_fly` | `dumbbell` | `reardelt` | Reverse fly |
+| `kb_press` | `kettlebell` | `frontdelt` | Kettlebell overhead press |
+| `cable_lat_raise` | `machine` | `sidedelt` | Cable lateral raise |
+| `cable_rear_fly` | `machine` | `reardelt` | Cable rear delt fly |
+| `rear_delt_m` | `machine` | `reardelt` | Rear delt machine |
+| `shoulder_press_m` | `machine` | `frontdelt` | Shoulder press machine |
+| `pike_pushup` | `bodyweight` | `frontdelt` | Pike push-up |
 
-### `arms` — Arms (16)
+### `arms` — Arms (21)
 
-| Identifier | Equipment | Name |
-| --- | --- | --- |
-| `barbell_curl` | `barbell` | Barbell curl |
-| `close_grip_bench` | `barbell` | Close-grip bench press |
-| `ez_curl` | `barbell` | EZ-bar curl |
-| `skull_crusher` | `barbell` | Skull crusher |
-| `db_curl` | `dumbbell` | Dumbbell curl |
-| `hammer_curl` | `dumbbell` | Hammer curl |
-| `incline_curl` | `dumbbell` | Incline dumbbell curl |
-| `oh_triceps_ext` | `dumbbell` | Overhead triceps extension |
-| `kickback` | `dumbbell` | Triceps kickback |
-| `kb_curl` | `kettlebell` | Kettlebell curl |
-| `cable_curl` | `machine` | Cable curl |
-| `preacher_curl_m` | `machine` | Preacher curl machine |
-| `rope_pushdown` | `machine` | Rope pushdown |
-| `triceps_pushdown` | `machine` | Triceps pushdown |
-| `diamond_pushup` | `bodyweight` | Diamond push-up |
-| `triceps_dip` | `bodyweight` | Triceps dip |
+| Identifier | Equipment | Muscle | Name |
+| --- | --- | --- | --- |
+| `barbell_curl` | `barbell` | `biceps` | Barbell curl |
+| `close_grip_bench` | `barbell` | `triceps` | Close-grip bench press |
+| `ez_curl` | `barbell` | `biceps` | EZ-bar curl |
+| `preacher_curl_ez` | `barbell` | `biceps` | EZ-bar preacher curl |
+| `reverse_curl` | `barbell` | `forearms` | Reverse curl |
+| `skull_crusher` | `barbell` | `triceps` | Skull crusher |
+| `wrist_curl` | `barbell` | `forearms` | Wrist curl |
+| `concentration_curl` | `dumbbell` | `biceps` | Concentration curl |
+| `db_curl` | `dumbbell` | `biceps` | Dumbbell curl |
+| `hammer_curl` | `dumbbell` | `biceps` | Hammer curl |
+| `incline_curl` | `dumbbell` | `biceps` | Incline dumbbell curl |
+| `oh_triceps_ext` | `dumbbell` | `triceps` | Overhead triceps extension |
+| `kickback` | `dumbbell` | `triceps` | Triceps kickback |
+| `kb_curl` | `kettlebell` | `biceps` | Kettlebell curl |
+| `cable_curl` | `machine` | `biceps` | Cable curl |
+| `cable_oh_ext` | `machine` | `triceps` | Overhead cable triceps extension |
+| `preacher_curl_m` | `machine` | `biceps` | Preacher curl machine |
+| `rope_pushdown` | `machine` | `triceps` | Rope pushdown |
+| `triceps_pushdown` | `machine` | `triceps` | Triceps pushdown |
+| `diamond_pushup` | `bodyweight` | `triceps` | Diamond push-up |
+| `triceps_dip` | `bodyweight` | `triceps` | Triceps dip |
 
-### `legs` — Legs (22)
+### `legs` — Legs (33)
 
-| Identifier | Equipment | Name |
-| --- | --- | --- |
-| `back_squat` | `barbell` | Back squat |
-| `calf_raise_bb` | `barbell` | Barbell calf raise |
-| `lunge_bb` | `barbell` | Barbell lunge |
-| `front_squat` | `barbell` | Front squat |
-| `hip_thrust` | `barbell` | Hip thrust |
-| `rdl_bb` | `barbell` | Romanian deadlift |
-| `bulgarian_split` | `dumbbell` | Bulgarian split squat |
-| `lunge_db` | `dumbbell` | Dumbbell lunge |
-| `rdl_db` | `dumbbell` | Dumbbell RDL |
-| `step_up` | `dumbbell` | Step-up |
-| `goblet_squat` | `kettlebell` | Goblet squat |
-| `kb_lunge` | `kettlebell` | Kettlebell lunge |
-| `hack_squat` | `machine` | Hack squat |
-| `hip_abduction` | `machine` | Hip abduction |
-| `leg_curl` | `machine` | Leg curl |
-| `leg_extension` | `machine` | Leg extension |
-| `leg_press` | `machine` | Leg press |
-| `seated_calf` | `machine` | Seated calf raise |
-| `bw_squat` | `bodyweight` | Bodyweight squat |
-| `nordic_curl` | `bodyweight` | Nordic hamstring curl |
-| `standing_calf` | `bodyweight` | Standing calf raise |
-| `walking_lunge` | `bodyweight` | Walking lunge |
+| Identifier | Equipment | Muscle | Name |
+| --- | --- | --- | --- |
+| `back_squat` | `barbell` | `quads` | Back squat |
+| `calf_raise_bb` | `barbell` | `calves` | Barbell calf raise |
+| `lunge_bb` | `barbell` | `quads` | Barbell lunge |
+| `front_squat` | `barbell` | `quads` | Front squat |
+| `good_morning` | `barbell` | `hams` | Good morning |
+| `hip_thrust` | `barbell` | `glutes` | Hip thrust |
+| `rdl_bb` | `barbell` | `hams` | Romanian deadlift |
+| `sumo_deadlift` | `barbell` | `glutes` | Sumo deadlift |
+| `bulgarian_split` | `dumbbell` | `quads` | Bulgarian split squat |
+| `lunge_db` | `dumbbell` | `quads` | Dumbbell lunge |
+| `rdl_db` | `dumbbell` | `hams` | Dumbbell Romanian deadlift |
+| `step_up` | `dumbbell` | `quads` | Step-up |
+| `goblet_squat` | `kettlebell` | `quads` | Goblet squat |
+| `kb_deadlift` | `kettlebell` | `hams` | Kettlebell deadlift |
+| `kb_lunge` | `kettlebell` | `quads` | Kettlebell lunge |
+| `kb_swing` | `kettlebell` | `glutes` | Kettlebell swing |
+| `cable_kickback` | `machine` | `glutes` | Cable glute kickback |
+| `hack_squat` | `machine` | `quads` | Hack squat |
+| `hip_abduction` | `machine` | `glutes` | Hip abduction |
+| `hip_adduction` | `machine` | `adductors` | Hip adduction |
+| `leg_curl` | `machine` | `hams` | Leg curl |
+| `leg_extension` | `machine` | `quads` | Leg extension |
+| `leg_press` | `machine` | `quads` | Leg press |
+| `leg_press_calf` | `machine` | `calves` | Leg press calf raise |
+| `seated_calf` | `machine` | `calves` | Seated calf raise |
+| `smith_squat` | `machine` | `quads` | Smith machine squat |
+| `bw_squat` | `bodyweight` | `quads` | Bodyweight squat |
+| `glute_bridge` | `bodyweight` | `glutes` | Glute bridge |
+| `nordic_curl` | `bodyweight` | `hams` | Nordic hamstring curl |
+| `pistol_squat` | `bodyweight` | `quads` | Pistol squat |
+| `standing_calf` | `bodyweight` | `calves` | Standing calf raise |
+| `walking_lunge` | `bodyweight` | `quads` | Walking lunge |
+| `wall_sit` | `bodyweight` | `quads` | Wall sit (seconds) |
 
-### `core` — Core (13)
+### `core` — Core (17)
 
-| Identifier | Equipment | Name |
-| --- | --- | --- |
-| `ab_rollout` | `barbell` | Ab rollout |
-| `db_side_bend` | `dumbbell` | Dumbbell side bend |
-| `russian_twist` | `dumbbell` | Russian twist |
-| `farmer_walk` | `kettlebell` | Farmer's walk |
-| `turkish_getup` | `kettlebell` | Turkish get-up |
-| `cable_crunch` | `machine` | Cable crunch |
-| `torso_rotation` | `machine` | Torso rotation machine |
-| `crunch` | `bodyweight` | Crunch |
-| `hanging_leg_raise` | `bodyweight` | Hanging leg raise |
-| `hollow_hold` | `bodyweight` | Hollow hold |
-| `mountain_climber` | `bodyweight` | Mountain climber |
-| `plank` | `bodyweight` | Plank |
-| `side_plank` | `bodyweight` | Side plank |
+| Identifier | Equipment | Muscle | Name |
+| --- | --- | --- | --- |
+| `db_side_bend` | `dumbbell` | `obliques` | Dumbbell side bend |
+| `russian_twist` | `dumbbell` | `obliques` | Russian twist |
+| `farmer_walk` | `kettlebell` | `abs` | Farmer's walk |
+| `turkish_getup` | `kettlebell` | `abs` | Turkish get-up |
+| `cable_crunch` | `machine` | `abs` | Cable crunch |
+| `pallof_press` | `machine` | `obliques` | Pallof press |
+| `torso_rotation` | `machine` | `obliques` | Torso rotation machine |
+| `ab_rollout` | `bodyweight` | `abs` | Ab rollout |
+| `crunch` | `bodyweight` | `abs` | Crunch |
+| `dead_bug` | `bodyweight` | `abs` | Dead bug |
+| `hanging_leg_raise` | `bodyweight` | `abs` | Hanging leg raise |
+| `hollow_hold` | `bodyweight` | `abs` | Hollow hold (seconds) |
+| `mountain_climber` | `bodyweight` | `abs` | Mountain climber |
+| `plank` | `bodyweight` | `abs` | Plank (seconds) |
+| `reverse_crunch` | `bodyweight` | `abs` | Reverse crunch |
+| `side_plank` | `bodyweight` | `obliques` | Side plank (seconds) |
+| `toes_to_bar` | `bodyweight` | `abs` | Toes to bar |
 
 ---
 

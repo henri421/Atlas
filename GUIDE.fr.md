@@ -62,11 +62,16 @@ jour venu ; la lancer bascule son statut de planifiée à réalisée.
 
 - **Volume (tonnage)** — somme de `répétitions × charge` sur les **séries validées
   uniquement**. Unité : kg·rép.
-- **1RM estimé** — formule d'Epley : `1RM = charge × (1 + répétitions / 30)`.
-- **Record par exercice** — la série au 1RM estimé le plus élevé.
+- **1RM estimé** — formule d'Epley : `1RM = charge × (1 + répétitions / 30)`. À une répétition, c'est la charge elle-même.
+- **Record par exercice** — la série au 1RM estimé le plus élevé. Sans charge
+  notée (tractions, pompes), c'est le plus grand nombre de répétitions ; pour un effort tenu
+  (gainage, chaise), la plus longue durée en secondes.
 - **Charge soulevée** — sur un exercice **haltères**, la charge notée est celle d'**un**
   haltère : le volume compte donc les deux. À la barre, à la machine et à la kettlebell,
-  la valeur notée est déjà la charge totale.
+  la valeur notée est déjà la charge totale. Trois exercices se font avec un seul haltère
+  tenu à deux mains (pull-over, extension nuque, Russian twist) et ne comptent pas double.
+- **Équilibre poussée/tirage** : développés et élévations rapportés aux tirages et à
+  l'arrière d'épaule. Bras, trapèzes et soulevé de terre n'y entrent pas.
 - **Tableau de bord** — onglet Progrès : semaine en cours, prochaine échéance, tendances
   par semaine, mois ou année, ventilation par groupe musculaire, équilibre poussée/tirage,
   allures cardio séparées entre sorties faciles et intervalles, force relative, charge
@@ -94,7 +99,8 @@ aucune copie ailleurs : sans export, les données sont perdues définitivement.
 Onglet **Historique** → **Sauvegarde et transfert** :
 
 - **Exporter JSON** — sauvegarde complète et réimportable. C'est celle qui compte.
-- **Exporter CSV** — à plat, pour un tableur ou une analyse.
+- **Exporter CSV** — à plat, pour un tableur ou une analyse. Il ne se réimporte pas : il ne
+  compte pas comme sauvegarde.
 - **Coller un plan d'IA** — colle directement le JSON renvoyé par un assistant, sans
   passer par un fichier. Les balises ```` ```json ```` et le texte autour sont ignorés.
 - **Importer un fichier JSON** — une sauvegarde comme un plan : le même bouton lit les
@@ -315,135 +321,165 @@ sur un ancien export continue de lire les colonnes à la même place.
 
 ## D. Bibliothèque d'exercices
 
-94 exercices. Deux dimensions : `mg` le groupe musculaire, `eq` le matériel. Répartition par matériel : `barbell` 21, `dumbbell` 21, `kettlebell` 9, `machine` 23, `bodyweight` 20.
+122 exercices. Trois dimensions : `mg` le groupe musculaire, `sub` le muscle principal, `eq` le matériel. Répartition par matériel : `barbell` 26, `dumbbell` 25, `kettlebell` 10, `machine` 33, `bodyweight` 28.
+
+La mention « secondes » signale un effort tenu : le champ `reps` contient alors des secondes.
 
 **Utiliser les `libId` exactement tels qu'écrits ci-dessous.** Un identifiant inconnu n'est
 pas rejeté, mais l'exercice devient un exercice libre : plus de traduction, et le suivi des
 records est rompu.
 
-### `chest` — Pectoraux (13)
+### `chest` — Pectoraux (15)
 
-| Identifiant | Matériel | Nom |
-| --- | --- | --- |
-| `bench_bb` | `barbell` | Développé couché |
-| `decline_bench_bb` | `barbell` | Développé décliné |
-| `incline_bench_bb` | `barbell` | Développé incliné |
-| `bench_db` | `dumbbell` | Développé couché haltères |
-| `incline_bench_db` | `dumbbell` | Développé incliné haltères |
-| `fly_db` | `dumbbell` | Écarté couché |
-| `floor_press_kb` | `kettlebell` | Développé au sol kettlebell |
-| `pec_deck` | `machine` | Pec deck |
-| `cable_crossover` | `machine` | Poulie vis-à-vis |
-| `chest_press_m` | `machine` | Presse à pectoraux |
-| `chest_dip` | `bodyweight` | Dips poitrine |
-| `pushup` | `bodyweight` | Pompes |
-| `decline_pushup` | `bodyweight` | Pompes déclinées |
+| Identifiant | Matériel | Muscle | Nom |
+| --- | --- | --- | --- |
+| `bench_bb` | `barbell` | `chest` | Développé couché |
+| `decline_bench_bb` | `barbell` | `chest` | Développé décliné |
+| `incline_bench_bb` | `barbell` | `chest` | Développé incliné |
+| `bench_db` | `dumbbell` | `chest` | Développé couché haltères |
+| `incline_bench_db` | `dumbbell` | `chest` | Développé incliné haltères |
+| `fly_db` | `dumbbell` | `chest` | Écarté couché |
+| `incline_fly_db` | `dumbbell` | `chest` | Écarté incliné |
+| `floor_press_kb` | `kettlebell` | `chest` | Développé au sol kettlebell |
+| `pec_deck` | `machine` | `chest` | Pec deck |
+| `cable_crossover` | `machine` | `chest` | Poulie vis-à-vis |
+| `chest_press_m` | `machine` | `chest` | Presse à pectoraux |
+| `incline_press_m` | `machine` | `chest` | Presse inclinée machine |
+| `chest_dip` | `bodyweight` | `chest` | Dips poitrine |
+| `pushup` | `bodyweight` | `chest` | Pompes |
+| `decline_pushup` | `bodyweight` | `chest` | Pompes déclinées |
 
-### `back` — Dos (18)
+### `back` — Dos (21)
 
-| Identifiant | Matériel | Nom |
-| --- | --- | --- |
-| `barbell_row` | `barbell` | Rowing barre |
-| `pendlay_row` | `barbell` | Rowing Pendlay |
-| `shrug_bb` | `barbell` | Shrug barre |
-| `deadlift` | `barbell` | Soulevé de terre |
-| `pullover_db` | `dumbbell` | Pull-over haltère |
-| `db_row` | `dumbbell` | Rowing haltère |
-| `shrug_db` | `dumbbell` | Shrug haltères |
-| `kb_row` | `kettlebell` | Rowing kettlebell |
-| `kb_swing` | `kettlebell` | Swing kettlebell |
-| `face_pull` | `machine` | Face pull |
-| `t_bar_row` | `machine` | Rowing T-bar |
-| `straight_arm_pd` | `machine` | Tirage bras tendus |
-| `seated_row` | `machine` | Tirage horizontal |
-| `lat_pulldown` | `machine` | Tirage vertical |
-| `back_extension` | `bodyweight` | Extension lombaire |
-| `inverted_row` | `bodyweight` | Rowing australien |
-| `pullup` | `bodyweight` | Tractions pronation |
-| `chinup` | `bodyweight` | Tractions supination |
+| Identifiant | Matériel | Muscle | Nom |
+| --- | --- | --- | --- |
+| `barbell_row` | `barbell` | `upback` | Rowing barre |
+| `pendlay_row` | `barbell` | `upback` | Rowing Pendlay |
+| `shrug_bb` | `barbell` | `traps` | Shrug barre |
+| `deadlift` | `barbell` | `lowback` | Soulevé de terre |
+| `pullover_db` | `dumbbell` | `lats` | Pull-over haltère |
+| `db_row` | `dumbbell` | `upback` | Rowing haltère |
+| `chest_sup_row_db` | `dumbbell` | `upback` | Rowing haltères buste appuyé |
+| `shrug_db` | `dumbbell` | `traps` | Shrug haltères |
+| `kb_row` | `kettlebell` | `upback` | Rowing kettlebell |
+| `face_pull` | `machine` | `upback` | Face pull |
+| `row_m` | `machine` | `upback` | Rowing assis machine |
+| `t_bar_row` | `machine` | `upback` | Rowing T-bar |
+| `straight_arm_pd` | `machine` | `lats` | Tirage bras tendus |
+| `seated_row` | `machine` | `upback` | Tirage horizontal |
+| `lat_pulldown` | `machine` | `lats` | Tirage vertical |
+| `close_pulldown` | `machine` | `lats` | Tirage vertical prise serrée |
+| `back_extension` | `bodyweight` | `lowback` | Extension lombaire |
+| `inverted_row` | `bodyweight` | `upback` | Rowing australien |
+| `dead_hang` | `bodyweight` | `lats` | Suspension à la barre (secondes) |
+| `pullup` | `bodyweight` | `lats` | Tractions pronation |
+| `chinup` | `bodyweight` | `lats` | Tractions supination |
 
-### `shoulders` — Épaules (12)
+### `shoulders` — Épaules (15)
 
-| Identifiant | Matériel | Nom |
-| --- | --- | --- |
-| `ohp_bb` | `barbell` | Développé militaire |
-| `push_press` | `barbell` | Push press |
-| `upright_row` | `barbell` | Rowing menton |
-| `ohp_db` | `dumbbell` | Développé épaules haltères |
-| `front_raise` | `dumbbell` | Élévations frontales |
-| `lateral_raise` | `dumbbell` | Élévations latérales |
-| `reverse_fly` | `dumbbell` | Oiseau |
-| `kb_press` | `kettlebell` | Développé kettlebell |
-| `rear_delt_m` | `machine` | Deltoïde postérieur machine |
-| `shoulder_press_m` | `machine` | Développé épaules machine |
-| `cable_lat_raise` | `machine` | Élévations latérales poulie |
-| `pike_pushup` | `bodyweight` | Pompes piquées |
+| Identifiant | Matériel | Muscle | Nom |
+| --- | --- | --- | --- |
+| `landmine_press` | `barbell` | `frontdelt` | Développé landmine |
+| `ohp_bb` | `barbell` | `frontdelt` | Développé militaire |
+| `push_press` | `barbell` | `frontdelt` | Push press |
+| `upright_row` | `barbell` | `sidedelt` | Rowing menton |
+| `arnold_press` | `dumbbell` | `frontdelt` | Développé Arnold |
+| `ohp_db` | `dumbbell` | `frontdelt` | Développé épaules haltères |
+| `front_raise` | `dumbbell` | `frontdelt` | Élévations frontales |
+| `lateral_raise` | `dumbbell` | `sidedelt` | Élévations latérales |
+| `reverse_fly` | `dumbbell` | `reardelt` | Oiseau |
+| `kb_press` | `kettlebell` | `frontdelt` | Développé kettlebell |
+| `rear_delt_m` | `machine` | `reardelt` | Deltoïde postérieur machine |
+| `shoulder_press_m` | `machine` | `frontdelt` | Développé épaules machine |
+| `cable_lat_raise` | `machine` | `sidedelt` | Élévations latérales poulie |
+| `cable_rear_fly` | `machine` | `reardelt` | Oiseau à la poulie |
+| `pike_pushup` | `bodyweight` | `frontdelt` | Pompes piquées |
 
-### `arms` — Bras (16)
+### `arms` — Bras (21)
 
-| Identifiant | Matériel | Nom |
-| --- | --- | --- |
-| `skull_crusher` | `barbell` | Barre au front |
-| `barbell_curl` | `barbell` | Curl barre |
-| `ez_curl` | `barbell` | Curl EZ |
-| `close_grip_bench` | `barbell` | Développé prise serrée |
-| `db_curl` | `dumbbell` | Curl haltères |
-| `incline_curl` | `dumbbell` | Curl incliné |
-| `hammer_curl` | `dumbbell` | Curl marteau |
-| `oh_triceps_ext` | `dumbbell` | Extension nuque haltère |
-| `kickback` | `dumbbell` | Kickback triceps |
-| `kb_curl` | `kettlebell` | Curl kettlebell |
-| `rope_pushdown` | `machine` | Corde triceps |
-| `cable_curl` | `machine` | Curl poulie basse |
-| `preacher_curl_m` | `machine` | Curl pupitre machine |
-| `triceps_pushdown` | `machine` | Extension triceps poulie |
-| `triceps_dip` | `bodyweight` | Dips triceps |
-| `diamond_pushup` | `bodyweight` | Pompes diamant |
+| Identifiant | Matériel | Muscle | Nom |
+| --- | --- | --- | --- |
+| `skull_crusher` | `barbell` | `triceps` | Barre au front |
+| `barbell_curl` | `barbell` | `biceps` | Curl barre |
+| `ez_curl` | `barbell` | `biceps` | Curl EZ |
+| `reverse_curl` | `barbell` | `forearms` | Curl inversé |
+| `preacher_curl_ez` | `barbell` | `biceps` | Curl pupitre barre EZ |
+| `close_grip_bench` | `barbell` | `triceps` | Développé prise serrée |
+| `wrist_curl` | `barbell` | `forearms` | Flexion des poignets |
+| `concentration_curl` | `dumbbell` | `biceps` | Curl concentré |
+| `db_curl` | `dumbbell` | `biceps` | Curl haltères |
+| `incline_curl` | `dumbbell` | `biceps` | Curl incliné |
+| `hammer_curl` | `dumbbell` | `biceps` | Curl marteau |
+| `oh_triceps_ext` | `dumbbell` | `triceps` | Extension nuque haltère |
+| `kickback` | `dumbbell` | `triceps` | Kickback triceps |
+| `kb_curl` | `kettlebell` | `biceps` | Curl kettlebell |
+| `rope_pushdown` | `machine` | `triceps` | Corde triceps |
+| `cable_curl` | `machine` | `biceps` | Curl poulie basse |
+| `preacher_curl_m` | `machine` | `biceps` | Curl pupitre machine |
+| `cable_oh_ext` | `machine` | `triceps` | Extension nuque à la poulie |
+| `triceps_pushdown` | `machine` | `triceps` | Extension triceps poulie |
+| `triceps_dip` | `bodyweight` | `triceps` | Dips triceps |
+| `diamond_pushup` | `bodyweight` | `triceps` | Pompes diamant |
 
-### `legs` — Jambes (22)
+### `legs` — Jambes (33)
 
-| Identifiant | Matériel | Nom |
-| --- | --- | --- |
-| `lunge_bb` | `barbell` | Fentes barre |
-| `front_squat` | `barbell` | Front squat |
-| `hip_thrust` | `barbell` | Hip thrust |
-| `calf_raise_bb` | `barbell` | Mollets debout barre |
-| `rdl_bb` | `barbell` | Soulevé de terre jambes tendues |
-| `back_squat` | `barbell` | Squat |
-| `lunge_db` | `dumbbell` | Fentes haltères |
-| `step_up` | `dumbbell` | Montée sur banc |
-| `rdl_db` | `dumbbell` | Soulevé de terre haltères |
-| `bulgarian_split` | `dumbbell` | Squat bulgare |
-| `kb_lunge` | `kettlebell` | Fentes kettlebell |
-| `goblet_squat` | `kettlebell` | Goblet squat |
-| `hip_abduction` | `machine` | Abduction hanches |
-| `hack_squat` | `machine` | Hack squat |
-| `leg_curl` | `machine` | Leg curl |
-| `leg_extension` | `machine` | Leg extension |
-| `seated_calf` | `machine` | Mollets assis |
-| `leg_press` | `machine` | Presse à cuisses |
-| `walking_lunge` | `bodyweight` | Fentes marchées |
-| `standing_calf` | `bodyweight` | Mollets debout |
-| `nordic_curl` | `bodyweight` | Nordic curl |
-| `bw_squat` | `bodyweight` | Squat au poids du corps |
+| Identifiant | Matériel | Muscle | Nom |
+| --- | --- | --- | --- |
+| `lunge_bb` | `barbell` | `quads` | Fentes barre |
+| `front_squat` | `barbell` | `quads` | Front squat |
+| `good_morning` | `barbell` | `hams` | Good morning |
+| `hip_thrust` | `barbell` | `glutes` | Hip thrust |
+| `calf_raise_bb` | `barbell` | `calves` | Mollets debout barre |
+| `rdl_bb` | `barbell` | `hams` | Soulevé de terre roumain |
+| `sumo_deadlift` | `barbell` | `glutes` | Soulevé de terre sumo |
+| `back_squat` | `barbell` | `quads` | Squat |
+| `lunge_db` | `dumbbell` | `quads` | Fentes haltères |
+| `step_up` | `dumbbell` | `quads` | Montée sur banc |
+| `rdl_db` | `dumbbell` | `hams` | Soulevé de terre roumain haltères |
+| `bulgarian_split` | `dumbbell` | `quads` | Squat bulgare |
+| `kb_lunge` | `kettlebell` | `quads` | Fentes kettlebell |
+| `goblet_squat` | `kettlebell` | `quads` | Goblet squat |
+| `kb_deadlift` | `kettlebell` | `hams` | Soulevé de terre kettlebell |
+| `kb_swing` | `kettlebell` | `glutes` | Swing kettlebell |
+| `hip_abduction` | `machine` | `glutes` | Abduction hanches |
+| `hip_adduction` | `machine` | `adductors` | Adduction hanches |
+| `cable_kickback` | `machine` | `glutes` | Extension de hanche à la poulie |
+| `hack_squat` | `machine` | `quads` | Hack squat |
+| `leg_curl` | `machine` | `hams` | Leg curl |
+| `leg_extension` | `machine` | `quads` | Leg extension |
+| `leg_press_calf` | `machine` | `calves` | Mollets à la presse |
+| `seated_calf` | `machine` | `calves` | Mollets assis |
+| `leg_press` | `machine` | `quads` | Presse à cuisses |
+| `smith_squat` | `machine` | `quads` | Squat à la Smith machine |
+| `wall_sit` | `bodyweight` | `quads` | Chaise contre un mur (secondes) |
+| `walking_lunge` | `bodyweight` | `quads` | Fentes marchées |
+| `standing_calf` | `bodyweight` | `calves` | Mollets debout |
+| `nordic_curl` | `bodyweight` | `hams` | Nordic curl |
+| `pistol_squat` | `bodyweight` | `quads` | Pistol squat |
+| `glute_bridge` | `bodyweight` | `glutes` | Pont fessier |
+| `bw_squat` | `bodyweight` | `quads` | Squat au poids du corps |
 
-### `core` — Core (13)
+### `core` — Core (17)
 
-| Identifiant | Matériel | Nom |
-| --- | --- | --- |
-| `ab_rollout` | `barbell` | Roulette abdominale |
-| `db_side_bend` | `dumbbell` | Flexion latérale haltère |
-| `russian_twist` | `dumbbell` | Russian twist |
-| `farmer_walk` | `kettlebell` | Farmer walk |
-| `turkish_getup` | `kettlebell` | Turkish get-up |
-| `cable_crunch` | `machine` | Crunch à la poulie |
-| `torso_rotation` | `machine` | Rotation buste machine |
-| `crunch` | `bodyweight` | Crunch |
-| `plank` | `bodyweight` | Gainage |
-| `side_plank` | `bodyweight` | Gainage latéral |
-| `hollow_hold` | `bodyweight` | Hollow hold |
-| `mountain_climber` | `bodyweight` | Mountain climber |
-| `hanging_leg_raise` | `bodyweight` | Relevés de jambes suspendu |
+| Identifiant | Matériel | Muscle | Nom |
+| --- | --- | --- | --- |
+| `db_side_bend` | `dumbbell` | `obliques` | Flexion latérale haltère |
+| `russian_twist` | `dumbbell` | `obliques` | Russian twist |
+| `farmer_walk` | `kettlebell` | `abs` | Farmer walk |
+| `turkish_getup` | `kettlebell` | `abs` | Turkish get-up |
+| `cable_crunch` | `machine` | `abs` | Crunch à la poulie |
+| `pallof_press` | `machine` | `obliques` | Pallof press |
+| `torso_rotation` | `machine` | `obliques` | Rotation buste machine |
+| `crunch` | `bodyweight` | `abs` | Crunch |
+| `reverse_crunch` | `bodyweight` | `abs` | Crunch inversé |
+| `dead_bug` | `bodyweight` | `abs` | Dead bug |
+| `plank` | `bodyweight` | `abs` | Gainage (secondes) |
+| `side_plank` | `bodyweight` | `obliques` | Gainage latéral (secondes) |
+| `hollow_hold` | `bodyweight` | `abs` | Hollow hold (secondes) |
+| `mountain_climber` | `bodyweight` | `abs` | Mountain climber |
+| `toes_to_bar` | `bodyweight` | `abs` | Pieds à la barre |
+| `hanging_leg_raise` | `bodyweight` | `abs` | Relevés de jambes suspendu |
+| `ab_rollout` | `bodyweight` | `abs` | Roulette abdominale |
 
 ---
 

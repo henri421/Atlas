@@ -4,7 +4,7 @@
    Rôle unique : rendre l'application disponible hors ligne. Aucune donnée
    d'entraînement ne passe par ici : tout reste dans le stockage du navigateur. */
 
-const CACHE = "atlas-v3";
+const CACHE = "atlas-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
@@ -31,11 +31,18 @@ self.addEventListener("fetch", event => {
   /* Navigation : le réseau d'abord, pour qu'une nouvelle version déployée
      soit prise en compte dès la première ouverture en ligne. */
   if (req.mode === "navigate") {
+    /* Seule l'application elle-même alimente la copie hors ligne, et seulement si la
+       réponse est bonne : ouvrir l'archive v1, ou tomber sur une page d'erreur, écrasait
+       sinon Atlas dans le cache. */
+    const path = new URL(req.url).pathname, base = new URL("./", self.location).pathname;
+    const isApp = path === base || path === base + "index.html";
     event.respondWith(
       fetch(req)
         .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put("./index.html", copy));
+          if (isApp && res.ok && !res.redirected) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE).then(c => c.put("./index.html", copy)));
+          }
           return res;
         })
         .catch(() => caches.match("./index.html").then(hit => hit || caches.match("./")))
